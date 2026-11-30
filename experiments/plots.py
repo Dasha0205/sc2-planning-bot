@@ -1,10 +1,14 @@
 """
 Thesis figures from series of games, as PDF into thesis/figures/: win rate by
 difficulty, solve_time by stage, army value over time and, given two or more
-approaches (--compare), their win rates side by side.
+approaches (--compare), their win rates side by side; given --share, the unspent
+share of collected resources U(t) of each approach over time.
 
     python experiments/plots.py runs/T8.1_medium runs/T2.5_check \\
-        [--compare numeric=runs/E5_numeric classical=runs/E5_classical]
+        [--compare numeric=runs/E5_numeric classical=runs/a,runs/b] \\
+        [--share numeric=runs/E5_numeric_Medium orava=runs/T5.5_orava_Medium]
+
+An approach may span several series folders, separated by commas.
 
 Games are read with aggregate.load_games, so figures and summary.md agree.
 """
@@ -22,12 +26,15 @@ import matplotlib.pyplot as plt  # noqa: E402
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))   # run as a script, the repository is not on the path
 
-from experiments.aggregate import load_games, quantile, wilson  # noqa: E402
+from experiments.aggregate import load_games, quantile, unspent_share, wilson  # noqa: E402
 
 FIGURES = REPO_ROOT / "thesis" / "figures"
 DIFFICULTIES = ["VeryEasy", "Easy", "Medium", "MediumHard", "Hard", "Harder", "VeryHard"]
 STAGES = range(4)
 ARMY_STEP = 10   # seconds, the snapshot interval
+MIN_RUNNING = 5   # a series is cut when fewer games still run, as Orava does (his §6.1)
+# Before this the starting bank, which the score does not count as collected, dominates U(t).
+SHARE_FROM = 120
 
 # Sized for the A4 text width; no titles, captions belong to LaTeX.
 STYLE = {
@@ -100,6 +107,8 @@ def army_value_over_time(games):
         times, means, lows, highs = [], [], [], []
         for t in range(0, int(end) + 1, ARMY_STEP):
             values = [v for v in (g.army_at(t / 60) for g in members) if v is not None]
+            if len(values) < MIN_RUNNING and t:
+                break
             if values:
                 times.append(t / 60)
                 means.append(statistics.mean(values))
@@ -133,6 +142,28 @@ def compare_approaches(approaches):
     return fig
 
 
+def unspent_share_over_time(approaches):
+    """approaches: {label: games}; mean U(t) while at least MIN_RUNNING games run."""
+    fig, ax = plt.subplots()
+    for label, games in approaches.items():
+        end = max(g.end.get("game_time", 0) for g in games)
+        times, means = [], []
+        for t in range(SHARE_FROM, int(end) + 1, ARMY_STEP):
+            running = [g for g in games if g.end.get("game_time", 0) >= t]
+            if len(running) < MIN_RUNNING:
+                break
+            values = [v for v in (g.value_at(t / 60, unspent_share) for g in running) if v is not None]
+            if values:
+                times.append(t / 60)
+                means.append(100 * statistics.mean(values))
+        ax.plot(times, means, label=f"{label} (n={sum(bool(g.snapshots) for g in games)})")
+    ax.set_xlabel("Game time [min]")
+    ax.set_ylabel("Unspent share of collected [%]")
+    ax.set_ylim(bottom=0)
+    _legend_above(ax)
+    return fig
+
+
 def _legend_above(ax):
     ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=2, frameon=False)
 
@@ -144,7 +175,12 @@ def save(fig, out, name):
     return out / f"{name}.pdf"
 
 
-def make_figures(paths, compare=None, out=FIGURES):
+def _approaches(spec):
+    """{label: "runs/a,runs/b"} -> {label: games}."""
+    return {label: load_games(paths.split(",")) for label, paths in spec.items()}
+
+
+def make_figures(paths, compare=None, out=FIGURES, share=None):
     with plt.rc_context(STYLE):
         games = load_games(paths)
         written = [
@@ -153,22 +189,25 @@ def make_figures(paths, compare=None, out=FIGURES):
             save(army_value_over_time(games), out, "army_value_over_time"),
         ]
         if compare and len(compare) >= 2:
-            approaches = {label: load_games([path]) for label, path in compare.items()}
-            written.append(save(compare_approaches(approaches), out, "classical_vs_numeric"))
+            written.append(save(compare_approaches(_approaches(compare)), out, "classical_vs_numeric"))
         else:
             print("[PLOTS] classical_vs_numeric skipped: pass two or more --compare LABEL=PATH")
+        if share:
+            written.append(save(unspent_share_over_time(_approaches(share)), out, "unspent_share_over_time"))
     return written
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Thesis figures from series of games.")
     parser.add_argument("paths", nargs="+", help="series folders or metrics files")
-    parser.add_argument("--compare", nargs="+", metavar="LABEL=PATH",
-                        help="approaches to compare, e.g. numeric=runs/a classical=runs/b")
+    parser.add_argument("--compare", nargs="+", metavar="LABEL=PATHS",
+                        help="approaches to compare, e.g. numeric=runs/a classical=runs/b,runs/c")
+    parser.add_argument("--share", nargs="+", metavar="LABEL=PATHS",
+                        help="approaches for the unspent share U(t) over time")
     parser.add_argument("--out", type=Path, default=FIGURES)
     args = parser.parse_args(argv)
-    compare = dict(item.split("=", 1) for item in args.compare or [])
-    for path in make_figures(args.paths, compare, args.out):
+    spec = lambda items: dict(item.split("=", 1) for item in items or [])
+    for path in make_figures(args.paths, spec(args.compare), args.out, spec(args.share)):
         print(f"[PLOTS] {path}")
 
 

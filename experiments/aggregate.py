@@ -6,7 +6,8 @@ attack, floating bank and army value over time. A second table repeats
 Orava's measures (his thesis, §6.1, fig. 6.8–6.9) so the two works compare one
 to one: win rate, mean game length, game seconds between replans, mean
 planning time, and over time the unspent resources R(t) and the minerals + gas
-of the live army V(t).
+of the live army V(t). Beside them U(t), ours: R(t) as a share of the minerals +
+gas collected so far, which compares economies of different size.
 
     python experiments/aggregate.py runs/T2.5_check [more folders or files]
 
@@ -181,7 +182,14 @@ def army_cost(snapshot):
     return None
 
 
-ORAVA_SERIES = {"R": unspent, "V": army_cost}
+def unspent_share(snapshot):
+    """U(t): R(t) as a share of the minerals + gas collected so far."""
+    collected = snapshot.get("collected")
+    return unspent(snapshot) / collected if collected else None
+
+
+# Series over time: the value of a snapshot and the digits it is reported with.
+TIME_SERIES = {"R": (unspent, 1), "V": (army_cost, 1), "U": (unspent_share, 3)}
 
 
 def _round(value, digits=3):
@@ -239,12 +247,12 @@ def orava_columns(games, numbers):
         "replan_interval_mean": _mean(numbers("replan_interval"), 1),
         "solve_time_mean": _mean(solve_times, 3),
     }
-    for name, value in ORAVA_SERIES.items():
+    for name, (value, digits) in TIME_SERIES.items():
         for minute in ARMY_MINUTES:
             values = [v for v in (g.value_at(minute, value) for g in games) if v is not None]
-            columns[f"{name}_{minute}min_mean"] = _mean(values, 1)
+            columns[f"{name}_{minute}min_mean"] = _mean(values, digits)
             columns[f"{name}_{minute}min_sd"] = (
-                round(statistics.stdev(values), 1) if len(values) > 1 else ""
+                round(statistics.stdev(values), digits) if len(values) > 1 else ""
             )
             columns[f"{name}_{minute}min_games"] = len(values)
     return columns
@@ -312,7 +320,8 @@ def write_markdown(path, summaries, games):
         ("Planning time mean, s", lambda s: s["solve_time_mean"]),
     ]
     lines.append(_table([c for c, _ in orava], [[f(s) for _, f in orava] for s in summaries]))
-    for name, title in (("R", "Unspent minerals + gas R(t)"), ("V", "Army minerals + gas V(t)")):
+    for name, title in (("R", "Unspent minerals + gas R(t)"), ("V", "Army minerals + gas V(t)"),
+                        ("U", "Unspent share of collected U(t) = R(t) / collected, ours")):
         lines += ["", f"### {title} (mean ± SD, n games still running)", ""]
         header = ["Group"] + [f"{m} min" for m in ARMY_MINUTES]
         body = [

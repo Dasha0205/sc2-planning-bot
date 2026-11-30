@@ -92,6 +92,24 @@ def test_orava_measures():
     assert (summary["V_6min_games"], summary["V_9min_games"]) == (1, 0)
 
 
+def test_unspent_share_of_collected():
+    snapshots = [
+        {"game_time": 0, "minerals": 50, "gas": 0, "collected": 0},
+        {"game_time": 180, "minerals": 300, "gas": 100, "collected": 1600},
+        {"game_time": 360, "minerals": 900, "gas": 300},   # before snapshots carried the score
+    ]
+    game = aggregate.Game(Path("g.json"), {
+        "events": [{"kind": "game_end", "detail": "Result.Victory", "game_time": 400.0}],
+        "snapshots": snapshots,
+    })
+    assert aggregate.unspent_share(snapshots[0]) is None   # nothing collected yet
+    assert game.value_at(3, aggregate.unspent_share) == 0.25
+    assert game.value_at(6, aggregate.unspent_share) == 0.25   # the last snapshot that has it
+
+    summary = aggregate.summary_row(game.group, [game])
+    assert (summary["U_3min_mean"], summary["U_3min_games"]) == (0.25, 1)
+
+
 def test_plan_held_counts_long_gaps_before_an_issue():
     events = [
         {"kind": "plan_generated", "detail": "", "game_time": 0.0},
