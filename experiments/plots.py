@@ -1,6 +1,7 @@
 """
 Thesis figures from series of games, as PDF into thesis/figures/: win rate by
-difficulty, solve_time by stage, army value over time and, given two or more
+difficulty, solve_time by stage, army value over time, plan length in the model
+against its time in the game, given --timeline one game's course, and, given two or more
 approaches (--compare), their win rates side by side; given --share, the unspent
 share of collected resources U(t) of each approach over time.
 
@@ -22,11 +23,13 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib.ticker import FuncFormatter, PercentFormatter, ScalarFormatter  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))   # run as a script, the repository is not on the path
 
-from experiments.aggregate import load_games, quantile, unspent_share, wilson  # noqa: E402
+from experiments.aggregate import load_games, quantile, unspent, unspent_share, wilson  # noqa: E402
+from planning.dynamic_problem import WAIT_SECONDS  # noqa: E402
 
 FIGURES = REPO_ROOT / "thesis" / "figures"
 DIFFICULTIES = ["VeryEasy", "Easy", "Medium", "MediumHard", "Hard", "Harder", "VeryHard"]
@@ -35,8 +38,11 @@ ARMY_STEP = 10   # seconds, the snapshot interval
 MIN_RUNNING = 5   # a series is cut when fewer games still run, as Orava does (his §6.1)
 # Before this the starting bank, which the score does not count as collected, dominates U(t).
 SHARE_FROM = 120
+WIN_RATE = PercentFormatter(1.0, decimals=0, symbol=" %")
+# Czech decimal comma on plain numeric axes.
+DECIMAL_COMMA = FuncFormatter(lambda value, _: f"{value:g}".replace(".", ","))
 
-# Sized for the A4 text width; no titles, captions belong to LaTeX.
+# Sized for the A4 text width; no titles, captions belong to LaTeX. Labels are Czech, as the thesis.
 STYLE = {
     "figure.figsize": (5.5, 3.4),
     "font.size": 10,
@@ -62,9 +68,10 @@ def win_rate_by_difficulty(games):
     groups = by_difficulty(games)
     _win_rate_bars(ax, groups, range(len(groups)), width=0.6)
     ax.set_xticks(range(len(groups)), [d for d, _ in groups])
-    ax.set_xlabel("Built-in AI difficulty")
-    ax.set_ylabel("Win rate (95 % Wilson CI)")
+    ax.set_xlabel("Obtížnost vestavěné AI")
+    ax.set_ylabel("Úspěšnost (95% Wilsonův interval)")
     ax.set_ylim(0, 1.15)
+    ax.yaxis.set_major_formatter(WIN_RATE)
     return fig
 
 
@@ -88,13 +95,13 @@ def solve_time_by_stage(games):
     plans = [p for g in games for p in g.plans if "solve_time" in p]
     stages = [s for s in STAGES if any(p["stage"] == s for p in plans)]
     ax.boxplot([[p["solve_time"] for p in plans if p["stage"] == s] for s in stages],
-               positions=stages, widths=0.5, label="whole planning call (solve_time)")
+               positions=stages, widths=0.5, label="celé volání plánovače")
     enhsp = [statistics.median(p["enhsp_time"] for p in plans
                                if p["stage"] == s and p.get("enhsp_time") is not None) for s in stages]
-    ax.plot(stages, enhsp, "o", color="tab:red", label="ENHSP search, median (enhsp_time)")
+    ax.plot(stages, enhsp, "o", color="tab:red", label="prohledávání ENHSP, medián")
     ax.set_xticks(stages, [str(s) for s in stages])
-    ax.set_xlabel("Macro stage")
-    ax.set_ylabel("Planning time [s]")
+    ax.set_xlabel("Etapa")
+    ax.set_ylabel("Doba plánování [s]")
     ax.set_ylim(bottom=0)
     _legend_above(ax)
     return fig
@@ -116,8 +123,8 @@ def army_value_over_time(games):
                 highs.append(quantile(values, 0.75))
         line, = ax.plot(times, means, label=f"{difficulty} (n={len(members)})")
         ax.fill_between(times, lows, highs, color=line.get_color(), alpha=0.2, linewidth=0)
-    ax.set_xlabel("Game time [min]")
-    ax.set_ylabel("Army value (mean, IQR band)")
+    ax.set_xlabel("Herní čas [min]")
+    ax.set_ylabel("Hodnota armády (průměr, IQR)")
     ax.set_ylim(bottom=0)
     ax.legend(loc="upper left")
     return fig
@@ -135,9 +142,10 @@ def compare_approaches(approaches):
         positions = [difficulties.index(d) + (i - (len(approaches) - 1) / 2) * width for d, _ in present]
         _win_rate_bars(ax, present, positions, width, label=label)
     ax.set_xticks(range(len(difficulties)), difficulties)
-    ax.set_xlabel("Built-in AI difficulty")
-    ax.set_ylabel("Win rate (95 % Wilson CI)")
+    ax.set_xlabel("Obtížnost vestavěné AI")
+    ax.set_ylabel("Úspěšnost (95% Wilsonův interval)")
     ax.set_ylim(0, 1.15)
+    ax.yaxis.set_major_formatter(WIN_RATE)
     _legend_above(ax)
     return fig
 
@@ -157,10 +165,63 @@ def unspent_share_over_time(approaches):
                 times.append(t / 60)
                 means.append(100 * statistics.mean(values))
         ax.plot(times, means, label=f"{label} (n={sum(bool(g.snapshots) for g in games)})")
-    ax.set_xlabel("Game time [min]")
-    ax.set_ylabel("Unspent share of collected [%]")
+    ax.set_xlabel("Herní čas [min]")
+    ax.set_ylabel("Neutracený podíl vytěžených zdrojů [%]")
     ax.set_ylim(bottom=0)
     _legend_above(ax)
+    return fig
+
+
+def plan_duration(games):
+    """Each completed plan: game seconds its waits model (n_waits x 5 s) against seconds it took in the game."""
+    fig, ax = plt.subplots()
+    for stage in STAGES:
+        model, game_seconds = [], []
+        for game in games:
+            plans = [p for p in game.plans if p.get("game_time") is not None]
+            for plan, following in zip(plans, plans[1:]):
+                if plan.get("stage") == stage and plan.get("n_waits") and plan.get("attempt") == 0 == following.get("attempt"):
+                    model.append(plan["n_waits"] * WAIT_SECONDS)
+                    game_seconds.append(following["game_time"] - plan["game_time"])
+        if model:
+            ax.scatter(model, game_seconds, s=10, alpha=0.6, label=f"etapa {stage} (n={len(model)})")
+    right, top = ax.get_xlim()[1], ax.get_ylim()[1]
+    ax.plot([0, right], [0, right], color="grey", linewidth=1, linestyle="--", label="model = hra")
+    ax.set_xlim(0, right)
+    ax.set_ylim(0, top)
+    ax.set_xlabel("Délka plánu v modelu [s]")
+    ax.set_ylabel("Skutečná doba provedení [s]")
+    _legend_above(ax)
+    return fig
+
+
+def game_timeline(game):
+    """One game: the bank above; army value and population below; stage starts and attacks marked."""
+    fig, (bank, army) = plt.subplots(2, 1, sharex=True, figsize=(5.5, 4.6))
+    times = [s["game_time"] / 60 for s in game.snapshots]
+    bank.plot(times, [unspent(s) for s in game.snapshots], color="tab:blue")
+    army.plot(times, [s.get("army_value", 0) for s in game.snapshots], color="tab:red", label="hodnota armády")
+    army.plot(times, [s.get("supply_used", 0) for s in game.snapshots], color="tab:green", label="populace")
+    stage_starts, seen = [], set()
+    for plan in game.plans:
+        if plan.get("stage") not in seen:
+            seen.add(plan.get("stage"))
+            stage_starts.append((plan["game_time"] / 60, plan.get("stage")))
+    attacks = [e["game_time"] / 60 for e in game.of_kind("plan_issued") if e["detail"] == "attack"]
+    for ax in (bank, army):
+        for t, _ in stage_starts[1:]:
+            ax.axvline(t, color="grey", linewidth=0.8, linestyle="--")
+        for t in attacks:
+            ax.axvline(t, color="tab:red", linewidth=0.6, alpha=0.5)
+    for t, stage in stage_starts:
+        bank.annotate(f"etapa {stage}", (t, 1.0), xycoords=("data", "axes fraction"),
+                      xytext=(2, -11), textcoords="offset points", fontsize=9)
+    bank.set_ylabel("Banka [min. + plyn]")
+    army.set_ylabel("Hodnota / populace")
+    army.set_xlabel("Herní čas [min]")
+    bank.set_ylim(bottom=0)
+    army.set_ylim(bottom=0)
+    army.legend(loc="upper left", frameon=False)
     return fig
 
 
@@ -169,6 +230,10 @@ def _legend_above(ax):
 
 
 def save(fig, out, name):
+    for ax in fig.axes:
+        for axis in (ax.xaxis, ax.yaxis):
+            if type(axis.get_major_formatter()) is ScalarFormatter:
+                axis.set_major_formatter(DECIMAL_COMMA)
     out.mkdir(parents=True, exist_ok=True)
     fig.savefig(out / f"{name}.pdf", bbox_inches="tight")
     plt.close(fig)
@@ -180,14 +245,17 @@ def _approaches(spec):
     return {label: load_games(paths.split(",")) for label, paths in spec.items()}
 
 
-def make_figures(paths, compare=None, out=FIGURES, share=None):
+def make_figures(paths, compare=None, out=FIGURES, share=None, timeline=None):
     with plt.rc_context(STYLE):
         games = load_games(paths)
         written = [
             save(win_rate_by_difficulty(games), out, "win_rate_by_difficulty"),
             save(solve_time_by_stage(games), out, "solve_time_by_stage"),
             save(army_value_over_time(games), out, "army_value_over_time"),
+            save(plan_duration(games), out, "plan_duration"),
         ]
+        if timeline:
+            written.append(save(game_timeline(load_games([timeline])[0]), out, "game_timeline"))
         if compare and len(compare) >= 2:
             written.append(save(compare_approaches(_approaches(compare)), out, "classical_vs_numeric"))
         else:
@@ -204,10 +272,11 @@ def main(argv=None):
                         help="approaches to compare, e.g. numeric=runs/a classical=runs/b,runs/c")
     parser.add_argument("--share", nargs="+", metavar="LABEL=PATHS",
                         help="approaches for the unspent share U(t) over time")
+    parser.add_argument("--timeline", help="one game's metrics file for the game timeline")
     parser.add_argument("--out", type=Path, default=FIGURES)
     args = parser.parse_args(argv)
     spec = lambda items: dict(item.split("=", 1) for item in items or [])
-    for path in make_figures(args.paths, spec(args.compare), args.out, spec(args.share)):
+    for path in make_figures(args.paths, spec(args.compare), args.out, spec(args.share), args.timeline):
         print(f"[PLOTS] {path}")
 
 

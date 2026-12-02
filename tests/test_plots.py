@@ -66,10 +66,43 @@ def test_unspent_share_is_cut_when_few_games_run():
         check(fig)
 
 
+def _planned_game():
+    """Plans of 4 and 2 waits (20 and 10 model seconds) that took 30 and 15 game seconds, then a forced replan."""
+    events = [
+        {"kind": "plan_generated", "detail": "", "game_time": 0.0, "stage": 0, "attempt": 0, "n_waits": 4},
+        {"kind": "plan_generated", "detail": "", "game_time": 30.0, "stage": 1, "attempt": 0, "n_waits": 2},
+        {"kind": "plan_generated", "detail": "", "game_time": 45.0, "stage": 2, "attempt": 0, "n_waits": 3},
+        {"kind": "plan_generated", "detail": "", "game_time": 60.0, "stage": 2, "attempt": 1, "n_waits": 1},
+        {"kind": "plan_issued", "detail": "attack", "game_time": 70.0},
+        {"kind": "game_end", "detail": "Result.Victory", "game_time": 90.0},
+    ]
+    snapshots = [{"game_time": t, "minerals": t, "gas": 0, "army_value": t // 10, "supply_used": 12 + t // 10}
+                 for t in range(0, 91, 10)]
+    return Game(Path("g.json"), {"events": events, "snapshots": snapshots})
+
+
+def test_plan_duration_pairs_model_and_game_seconds():
+    with plt.rc_context(plots.STYLE):
+        fig = plots.plan_duration([_planned_game()])
+        points = sorted(tuple(p) for c in fig.axes[0].collections for p in c.get_offsets())
+        assert points == [(10.0, 15.0), (20.0, 30.0)]   # the stage-2 plan was cut by a forced replan
+        check(fig)
+
+
+def test_game_timeline_marks_stages_and_attacks():
+    with plt.rc_context(plots.STYLE):
+        fig = plots.game_timeline(_planned_game())
+        bank, army = fig.axes
+        assert army.get_xlabel() and bank.get_ylabel() and army.get_ylabel()
+        assert [t.get_text() for t in bank.texts] == ["etapa 0", "etapa 1", "etapa 2"]
+        plt.close(fig)
+
+
 def test_pdfs_are_written_and_comparison_only_on_request(tmp_path):
     written = plots.make_figures(SERIES, out=tmp_path)
     assert sorted(p.name for p in written) == [
-        "army_value_over_time.pdf", "solve_time_by_stage.pdf", "win_rate_by_difficulty.pdf",
+        "army_value_over_time.pdf", "plan_duration.pdf", "solve_time_by_stage.pdf",
+        "win_rate_by_difficulty.pdf",
     ]
 
     written = plots.make_figures(

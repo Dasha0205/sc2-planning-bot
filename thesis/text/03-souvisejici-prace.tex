@@ -1,9 +1,9 @@
-\chapter{Související práce}
+\chapter{Související práce o~plánování v~RTS hrách}
 \label{chap:souvisejici}
 
 Tato kapitola řadí práci mezi existující přístupy k~umělé inteligenci v~RTS hrách. Nejvíce prostoru dostává práce Jana Oravy~\cite{Orava2025}, na kterou zadání přímo odkazuje a~se kterou se výsledky srovnávají v~kapitole~\ref{chap:experimenty}.
 
-\section{Plánování v~RTS hrách}
+\section{Úrovně rozhodování a~stavební pořadí}
 \label{sec:rts}
 
 Přehledová studie Ontañóna a~kol.~\cite{Ontanon2013} dělí rozhodování v~RTS hrách do tří úrovní podle časového horizontu: \emph{strategie} (minuty: co stavět, kdy expandovat, kdy útočit), \emph{taktika} (desítky sekund: kde a~jak vést střet) a~\emph{reaktivní řízení} (zlomky sekundy: pohyb a~střelba jednotlivých jednotek). Plánovací techniky se nejčastěji uplatňují na strategické úrovni, protože jen tam je dost času na výpočet a~stav lze dostatečně abstrahovat. Studie zároveň upozorňuje, že většina tehdejších agentů kombinovala více technik a~že žádný přístup nezvládal všechny úrovně najednou.
@@ -17,9 +17,39 @@ Opačný přístup reprezentují učené systémy. AlphaStar~\cite{VinyalsEtAl20
 
 Orava~\cite{Orava2025} navrhl agenta rasy Terran, jehož strategická rozhodnutí určuje plánovač Fast Downward v~konfiguraci LAMA-first~\cite{Helmert2006,Richter2010} volaný přes knihovnu unified-planning. Doména je zapsána v~PDDL s~rozšířením ADL (typování, kvantifikátory \texttt{forall} a~\texttt{exists}, negativní předpoklady) a~pracuje s~objekty: každá budova je objekt (\texttt{barracks1}, \texttt{supply1}) a~akce jako \texttt{build\_factory} kontrolují technologické předpoklady existenčními kvantifikátory. Plánovač neřeší umístění budov ani boj; o~ty se starají vykonávací moduly v~Pythonu.
 
-\paragraph{Model zdrojů.} Pro tuto práci je nejdůležitější, jak Orava zachází s~ekonomikou. Minerály a~plyn jsou z~domény \emph{zcela vypuštěny}: plánovač neověřuje, zda si agent akci může dovolit, a~předpokládá, že suroviny časem přijdou. Kontrola ceny probíhá až ve vykonávací vrstvě; nemá-li agent na akci, příkaz selže a~v~dalším kroku hry se zopakuje. Autor tuto volbu zdůvodňuje tím, že numerické fluenty buď většina výkonných plánovačů nepodporuje, nebo s~nimi ztrácí schopnost efektivně prořezávat stavový prostor~\cite[kap.~5.3]{Orava2025}. Supply je modelováno \emph{tokeny}: každý postavený Supply Depot uvolní jeden token a~akce \texttt{recruit} jej spotřebuje na skupinu jednotek \texttt{troop} o~velikosti osmi supply. Počet dělníků je binární vlastnost základny (\texttt{has\_full\_workers}).
+\paragraph{Model zdrojů.} Pro tuto práci je nejdůležitější, jak Orava zachází s~ekonomikou. Minerály a~plyn jsou z~domény \emph{zcela vypuštěny}: plánovač neověřuje, zda si agent akci může dovolit, a~předpokládá, že suroviny časem přijdou. Kontrola ceny probíhá až ve vykonávací vrstvě; nemá-li agent na akci, příkaz selže a~v~dalším kroku hry se zopakuje. Autor tuto volbu zdůvodňuje tím, že numerické fluenty buď většina výkonných plánovačů nepodporuje, nebo s~nimi ztrácí schopnost efektivně prořezávat stavový prostor~\cite[kap.~5.3]{Orava2025}. Populace je modelována \emph{tokeny}: každý postavený Supply Depot uvolní jeden token a~akce \texttt{recruit} jej spotřebuje na skupinu jednotek \texttt{troop} o~velikosti osmi míst populace. Počet dělníků je binární vlastnost základny (\texttt{has\_full\_workers}).
 
-\paragraph{Architektura.} Hlavní třída agenta v~každém kroku synchronizuje stav, ověří platnost plánu, vyžádá si další akci a~předá ji vykonávacímu modulu (stavba, výzkum, jednotky). Akce se považuje za hotovou, jakmile ji modul úspěšně zadá; přeplánování se spouští při událostech, které plán narušují, například při zničení budovy. Mimo plán běží iterativní rutiny, například rozdělování dělníků. Orava porovnává dvě domény: \emph{Basic}, která obsahuje jen fyzické a~technologické předpoklady, a~\emph{Expert}, která navíc vynucuje osvědčené herní postupy, například dřívější obranu před stavbou drahých technologií.
+\paragraph{Architektura.} Výpis~\ref{lst:orava-step} ukazuje řídicí smyčku jeho agenta. V~každém kroku hry si agent od plánovacího modulu vyžádá další příkaz plánu, například \texttt{build\_barracks(barracks1)}, a~předá jej vykonávacímu modulu (stavba, výzkum, jednotky). Příkaz se opakuje, dokud jej modul nezadá; tím se čeká i~na suroviny. Akce se považuje za hotovou, jakmile ji modul úspěšně zadá. Mimo plán běží periodické rutiny (rozdělování dělníků, MULE, průzkum), mezi nimi i~vyžádání nového plánu každých 2\,500~kroků agenta a~po událostech, které plán narušují, například po skončení obrany nebo neúspěšném útoku. Nový plán se počítá v~samostatném vlákně nejdříve 300~herních kroků (asi 13~s) po předchozím a~do jeho dokončení agent žádnou akci plánu nevykonává.
+
+\begin{lstlisting}[caption={[Řídicí smyčka Oravova agenta.]Řídicí smyčka Oravova agenta (\texttt{src/bot/bot.py} přílohy~\cite{Orava2025}, zkráceno).},label=lst:orava-step,float,basicstyle=\ttfamily\footnotesize]
+async def on_step(self, iteration):
+    command = self.planner.get_next_command(
+        self.buildManager.named_buildings, int(self.supply_army))
+    if command:
+        await self._execute_command(command)
+    await self.iterative_actions(iteration)
+
+async def iterative_actions(self, iteration):
+    ...
+    if iteration % REPLAN_FREQUENCY == 0:   # 2500
+        self.planner.need_replan()
+    if self.unitManager.update():   # konec obrany ci utoku
+        self.planner.need_replan()
+\end{lstlisting}
+
+Orava porovnává dvě domény: \emph{Basic}, která obsahuje jen fyzické a~technologické předpoklady, a~\emph{Expert}, která navíc vynucuje osvědčené herní postupy. Expertní pravidla jsou zapsána jako další předpoklady akcí. Výpis~\ref{lst:orava-expert} ukazuje stavbu další základny: v~doméně Expert ji plánovač smí naplánovat, až když jsou všechny čtyři oddíly armády (\texttt{troop}) plné, tedy až po zajištění obrany. Podobná pravidla podmiňují stavbu Barracks plnou těžbou všech základen a~nábor armády existencí Barracks s~Tech Labem i~s~Reactorem. Rozdíl úspěšnosti mezi doménami, 75 a~90~\% proti Medium, je tak příspěvkem znalosti experta zapsané do domény.
+
+\begin{lstlisting}[caption={[Akce stavby základny v~Oravově doméně Expert.]Akce stavby základny v~Oravově doméně Expert (\texttt{domain\_expert.pddl}~\cite{Orava2025}); řádky označené \texttt{; expert} v~doméně Basic chybí.},label=lst:orava-expert,float,basicstyle=\ttfamily\footnotesize]
+(:action build_command_center
+  :parameters (?cc - command_center)
+  :precondition (and
+    (not (built ?cc))
+    (is_full troop1)   ; expert
+    (is_full troop2)
+    (is_full troop3)
+    (is_full troop4))
+  :effect (and (built ?cc)))
+\end{lstlisting}
 
 \paragraph{Výsledky.} Experimenty proběhly na mapách Abyssal Reef LE ($152 \times 136$) a~Flat64 ($64 \times 64$) proti vestavěné umělé inteligenci na obtížnostech VeryEasy, Medium a~Hard, s~dvaceti hrami na konfiguraci. Na velké mapě vyhrály obě domény všechny hry proti VeryEasy; proti Medium dosáhla doména Basic úspěšnosti 75~\% a~doména Expert 90~\%, proti Hard 5~\%, resp. 15~\%. Na malé mapě klesla doména Expert proti Medium na 15~\% a~se složitějším cílem (tři základny, dvě Refinery, pokročilé výzkumy) na velké mapě na 40~\%. Průměrná doba výpočtu jednoho plánu byla 3,73 až 4,35~s nezávisle na mapě a~jeden plán vydržel v~průměru 228 až 249~s na velké mapě a~kolem 150~s na malé~\cite[kap.~6]{Orava2025}.
 
@@ -27,16 +57,27 @@ Orava~\cite{Orava2025} navrhl agenta rasy Terran, jehož strategická rozhodnut�
 
 Pro tuto práci jsou podstatné tři věci. Za prvé, Oravův agent je \emph{funkční referencí} se zveřejněnou metodikou, se kterou lze srovnávat. Za druhé, jeho rozhodnutí vypustit suroviny je přesně tím předpokladem, který tato práce testuje: jeho první slabina, hromadění nevyužitých surovin po splnění cíle, je přímým projevem toho, že plánovač o~surovinách nic neví. Za třetí, obě práce sdílejí řadu architektonických prvků (knihovny python-sc2 a~unified-planning, vykonávání plánu po jednotlivých akcích, reaktivní rutiny mimo plán); rozdíl je v~tom, \emph{co} plánovač zná, a~právě to je předmětem srovnání.
 
-\section{Hierarchické plánování pro RTS}
+\section{Hierarchické plánování ve hře Dune~2000}
 \label{sec:kamenik}
 
-Kameník~\cite{Kamenik2023} zkoumal ve své diplomové práci hierarchické plánování pomocí sítí úloh (\emph{Hierarchical Task Network}, HTN) pro strategické řízení v~RTS hře Dune~2000 v~prostředí OpenRA. HTN plánovač rozkládá složené úlohy pomocí metod na primitivní akce, takže znalost o~tom, \emph{jak} se úlohy plní, je zapsána návrhářem přímo v~doméně. Agent dokázal porazit vestavěnou umělou inteligenci hry, autor však upozorňuje na pracnost návrhu a~ladění domény~\cite{Kamenik2023}. Ve srovnání s~klasickým a~numerickým plánováním je HTN expresivnější v~tom, že dovoluje zakódovat strategii, ale méně doménově nezávislé: kvalita chování závisí na ručně napsaných metodách víc než na plánovači.
-% TODO: ověřit shrnutí podle plného textu Kameníkovy práce (docs/PLAN.md §0, bod 9).
+Kameník~\cite{Kamenik2023} zkoumal ve své diplomové práci hierarchické plánování pomocí sítí úloh (\emph{Hierarchical Task Network}, HTN) pro hru Dune~2000 v~herním enginu OpenRA, s~plánovačem JSHOP2. HTN plánovač rozkládá složené úlohy pomocí metod na primitivní operátory, takže znalost o~tom, \emph{jak} se úlohy plní, je zapsána návrhářem přímo v~doméně. Práce navrhla dva agenty lišící se složitostí domény. \emph{Resourced Based AI} (RBAI) pracuje přímo s~množstvím surovin a~energie: operátory staveb suroviny ve stavu plánu snižují, a~když nestačí, vloží plánovač operátor čekání, který představuje 20~s herního času, přičte k~surovinám příjem a~zkrátí výrobní fronty podle počtu výrobních budov. \emph{Income Based AI} (IBAI) model zjednodušuje. Výpis~\ref{lst:kamenik-wait} ukazuje zjednodušený operátor čekání v~jazyce JSHOP2: atom \texttt{(money ?mon)} nese množství surovin jako číslo a~operátor jej nahradí hodnotou zvětšenou o~příjem všech těžebních jednotek za dobu čekání \texttt{?wt}, která je zároveň cenou operátoru.
 
-\section{Shrnutí a~mezera}
+\begin{lstlisting}[caption={[Operátor čekání v~Kameníkově RBAI.]Operátor čekání v~Kameníkově RBAI, zjednodušená varianta (převzato z~\cite[výpis~2.2]{Kamenik2023}).},label=lst:kamenik-wait,float,basicstyle=\ttfamily\footnotesize]
+(:operator (!o_wait ?harvester_income)
+  ((money ?mon) (wait_time ?wt)
+   (cnt harvester ?harcnt))                  ; predpoklady
+  ((money ?mon))                             ; odebrane atomy
+  ((money (call + ?mon
+     (call * ?harcnt ?harvester_income ?wt)))) ; pridane atomy
+  ?wt)                                       ; cena
+\end{lstlisting} Oba agenti hráli proti výchozí umělé inteligenci hry v~pěti scénářích po dvanácti misích a~většinou vyhrávali, především díky lepší ekonomice: RBAI nasbíral přibližně dvakrát víc surovin než výchozí AI~\cite{Kamenik2023}.
+
+Kameníkova operace čekání je nejbližším předchůdcem akcí čekání v~této práci: i~ona dělá z~plánu hrubý rozvrh, ve kterém plánovač ví, kdy si akci může dovolit. Liší se ale tím, kdo rozhoduje. V~HTN předepisují pořadí a~strategii metody napsané návrhářem a~sám autor uzavírá, že plánování sloužilo spíš k~dodržování předem dané strategie než k~hledání posloupnosti akcí, a~že je pro RTS hry pracné a~částečně zbytečné~\cite{Kamenik2023}. Tato práce naopak dává doménově nezávislému numerickému plánovači jen cíle etap a~model ekonomiky; pořadí, načasování a~počty budov volí plánovač.
+
+\section{Shrnutí a~otevřené otázky}
 \label{sec:mezera}
 
-Existující práce pokrývají dva krajní body. Specializované řešiče stavebního pořadí~\cite{ChurchillBuro2011} modelují ekonomiku čísly a~časem, ale nejsou obecnými plánovači a~neřeší celou hru. Doménově nezávislé plánování v~SC2~\cite{Orava2025} řídí celou hru, ale ekonomiku z~modelu vypouští. Chybí práce, která by ponechala zdroje, těžbu a~výrobní kapacitu v~doméně jako numerické fluenty, nechala obecný numerický plánovač rozhodovat i~o~načasování, změřila, kolik to stojí na době výpočtu, a~porovnala výsledek s~klasickým přístupem za jinak stejných podmínek. Tabulka~\ref{tab:orava-vs-tato} shrnuje, v~čem se tato práce od~\cite{Orava2025} liší a~v~čem s~ní záměrně shoduje.
+Existující práce pokrývají dva krajní body. Specializované řešiče stavebního pořadí~\cite{ChurchillBuro2011} modelují ekonomiku čísly a~časem, ale nejsou obecnými plánovači a~neřeší celou hru. Doménově nezávislé plánování v~SC2~\cite{Orava2025} řídí celou hru, ale ekonomiku z~modelu vypouští. HTN agent~\cite{Kamenik2023} suroviny a~čas modeluje, strategii mu ale předepisují ručně psané metody. Chybí práce, která by ponechala zdroje, těžbu a~výrobní kapacitu v~doméně jako numerické fluenty, nechala obecný numerický plánovač rozhodovat i~o~načasování, změřila, kolik to stojí na době výpočtu, a~porovnala výsledek s~klasickým přístupem za jinak stejných podmínek. Tabulka~\ref{tab:orava-vs-tato} shrnuje, v~čem se tato práce od~\cite{Orava2025} liší a~v~čem s~ní záměrně shoduje.
 
 \begin{table}[ht]
 	\centering

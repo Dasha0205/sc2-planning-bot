@@ -8,7 +8,24 @@ Učené přístupy však za svůj výkon platí obrovským množstvím trénovac
 
 Na Fakultě informačních technologií ČVUT se plánováním pro hru StarCraft~II zabývala diplomová práce Jana Oravy~\cite{Orava2025}. Jeho agent rasy Terran plánuje klasickým plánovačem Fast Downward a~proti vestavěné umělé inteligenci na obtížnosti Medium vyhrál 75 až 90~\% her. Klíčovým rozhodnutím jeho návrhu bylo z~plánovací domény úplně vypustit suroviny: plánovač nezná ceny ani příjem a~čekání na peníze přenechává herní smyčce, protože numerické veličiny podle něj oslabují heuristiky klasických plánovačů. Důsledkem je agent, který ví, \emph{co} postavit, ale ne \emph{kdy} na to bude mít, a~jehož zásoby surovin po splnění cíle nekontrolovaně rostou.
 
-Tato práce ověřuje opačnou hypotézu: že zdroje lze ponechat v~modelu jako čísla a~že \emph{numerická rozšíření klasického plánování} přinesou realističtější práci s~ekonomikou hry, aniž by plánování přestalo být použitelné v~reálném čase.
+Tato práce ověřuje opačný předpoklad: že zdroje lze ponechat v~modelu jako čísla a~že \emph{numerická rozšíření klasického plánování} přinesou realističtější práci s~ekonomikou hry, aniž by plánování přestalo být použitelné v~reálném čase.
+
+\section*{Hypotéza}
+
+\begin{quote}
+\textbf{H:} Doménově nezávislý numerický plánovač, který má suroviny, rychlost těžby, populaci a~výrobní kapacitu v~doméně jako numerické fluenty, řídí makromanagement agenta ve hře StarCraft~II úspěšněji než klasický plánovač nad doménou bez surovin a~zůstává přitom použitelný v~reálném čase.
+\end{quote}
+
+Hypotéza je rozdělena na čtyři dílčí tvrzení s~měřitelným kritériem. Kritéria byla stanovena v~plánu práce před hlavními sériemi experimentů; hodnoty 75 a~90~\% odpovídají úspěšnosti Oravova agenta s~doménou Basic a~Expert~\cite{Orava2025}.
+
+\begin{description}
+	\item[H1 (síla agenta)] Numerický agent vyhraje proti vestavěné umělé inteligenci alespoň 90~\% her na obtížnostech VeryEasy a~Easy a~alespoň 75~\% her na obtížnosti Medium, vždy z~20~her.
+	\item[H2 (přínos čísel)] Na týchž semínkách, se stejnými etapovými cíli a~stejným vykonáváním vyhraje numerický agent proti Medium průkazně častěji než klasický agent s~plánovačem Fast Downward (Fisherův exaktní test, $p < 0{,}05$).
+	\item[H3 (cena plánování)] 95.~percentil doby celého volání plánovače je ve hře pod 2~s, tedy pod dobou plánování, kterou uvádí~\cite{Orava2025} (3,7 až 4,4~s).
+	\item[H4 (hospodaření)] Numerický agent nechává proti Medium méně surovin nevyužitých než klasický agent.
+\end{description}
+
+Hypotéza by byla vyvrácena, kdyby numerický agent proti Medium nevyhrál častěji než klasický (H2), nebo kdyby plánování nad numerickou doménou bylo pro hru příliš pomalé (H3). Vyhodnocení jednotlivých tvrzení je v~závěru.
 
 \section*{Cíle práce}
 
@@ -16,7 +33,7 @@ Cíle odpovídají třem úkolům zadání:
 
 \begin{enumerate}
 	\item \textbf{Rešerše.} Prostudovat literaturu k~automatickému plánování~\cite{Ghallab2004}, zejména plánovače pracující s~numerickými doménami~\cite{Gerevini2008}, a~na jejím základě zvolit formalismus a~plánovač.
-	\item \textbf{Návrh agenta.} Navrhnout herního agenta pro StarCraft~II, který modeluje práci se zdroji (minerály, vespénový plyn, supply, rychlost těžby, výrobní kapacitu) pomocí numerických vlastností plánovací domény.
+	\item \textbf{Návrh agenta.} Navrhnout herního agenta pro StarCraft~II, který modeluje práci se zdroji (minerály, vespénový plyn, populaci, rychlost těžby, výrobní kapacitu) pomocí numerických vlastností plánovací domény.
 	\item \textbf{Implementace a~vyhodnocení.} Agenta implementovat nad rozhraním hry, otestovat jej v~relevantních scénářích a~porovnat s~vestavěnou umělou inteligencí hry a~s~výsledky práce~\cite{Orava2025}.
 \end{enumerate}
 
@@ -28,4 +45,4 @@ Práce se omezuje na makromanagement rasy Terran v~zápase jeden na jednoho prot
 
 \section*{Struktura práce}
 
-Kapitola~\ref{chap:teorie} shrnuje teoretický základ: klasické plánování, jazyk PDDL a~jeho numerická a~temporální rozšíření, numerické plánovače a~plánování v~dynamickém prostředí, a~popisuje ty mechaniky hry StarCraft~II, které musí model zachytit. Kapitola~\ref{chap:souvisejici} řadí práci mezi existující přístupy k~plánování v~RTS hrách a~podrobně rozebírá práci~\cite{Orava2025}, na kterou přímo navazuje. Kapitola~\ref{chap:analyza} formuluje makromanagement jako plánovací problém, ukazuje, proč propoziční model zdrojů nestačí, a~stanoví požadavky na agenta a~volbu plánovače. Kapitola~\ref{chap:navrh} popisuje návrh agenta a~numerické domény včetně jejího vývoje přes jedenáct verzí, kapitola~\ref{chap:implementace} implementaci a~experimentální infrastrukturu. Kapitola~\ref{chap:experimenty} vyhodnocuje agenta proti vestavěné umělé inteligenci, proti klasické variantě téhož agenta a~proti výsledkům práce~\cite{Orava2025}. Závěr shrnuje splnění zadání a~směry dalšího vývoje.
+Kapitola~\ref{chap:teorie} shrnuje teoretický základ: klasické plánování, jazyk PDDL a~jeho numerická a~temporální rozšíření, numerické plánovače a~plánování v~dynamickém prostředí, a~popisuje ty mechaniky hry StarCraft~II, které musí model zachytit. Kapitola~\ref{chap:souvisejici} řadí práci mezi existující přístupy k~plánování v~RTS hrách a~podrobně rozebírá práci~\cite{Orava2025}, na kterou přímo navazuje. Kapitola~\ref{chap:analyza} formuluje makromanagement jako plánovací problém, ukazuje, proč model zdrojů bez čísel nestačí, a~stanoví požadavky na agenta a~volbu plánovače. Kapitola~\ref{chap:navrh} popisuje návrh agenta a~numerické domény včetně jejího vývoje přes dvanáct verzí, kapitola~\ref{chap:implementace} implementaci a~experimentální infrastrukturu. Kapitola~\ref{chap:experimenty} vyhodnocuje agenta proti vestavěné umělé inteligenci, proti klasické variantě téhož agenta a~proti práci~\cite{Orava2025}. Závěr vyhodnocuje hypotézu, shrnuje splnění zadání a~směry dalšího vývoje.

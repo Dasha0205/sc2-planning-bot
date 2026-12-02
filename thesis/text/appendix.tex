@@ -1,8 +1,74 @@
-\chapter{Numerická doména}
+\chapter{Úplné znění numerické domény v12}
 \label{app:domena}
 
-\lstinputlisting[basicstyle=\ttfamily\scriptsize,breaklines=true,caption={Doména \texttt{domain\_numeric\_v11.pddl}.}]{../planning/domain_numeric_v11.pddl}
+\lstinputlisting[basicstyle=\ttfamily\scriptsize,breaklines=true,caption={Doména \texttt{domain\_numeric\_v12.pddl}.}]{../planning/domain_numeric_v12.pddl}
 
-\chapter{Ukázkový plán a jeho provedení}
+\chapter{Ukázkový plán etapy~0 a~jeho provedení}
 \label{app:plan}
-% TODO: výřez událostí plan_generated / plan_issued / plan_completed z~jedné hry.
+
+Příloha ukazuje první plán jedné hry a~jeho provedení: hru~1 série \serie{E5_v12_numeric_Medium} (soupeř Medium, semínko 5\,220\,000). Všechny údaje pocházejí z~výsledkového souboru hry \nolinkurl{Medium_1.json}.
+
+\paragraph{Problém.} Na začátku hry zapíše generátor problému stav v~tabulce~\ref{tab:priklad-stav}; ostatní fluenty jsou nulové. Rychlost plynu je~1, ač agent nemá Refinery (sekce~\ref{sec:prostredi}). Cílem etapy~0 je
+\begin{center}
+\small\texttt{(and (and (>= (barracks-count) 1) (>= (marine-count) 6))}\\
+\small\texttt{\ \ \ \ \ (or (>= (supply-used) 190) (<= (minerals) 400)))}
+\end{center}
+
+\begin{table}[ht]
+	\centering
+	\caption{Nenulové fluenty počátečního stavu ukázkové hry.}
+	\label{tab:priklad-stav}
+	\footnotesize
+	\begin{tabular}{@{} l r l r @{}}
+		\toprule
+		\textbf{Fluent} & \textbf{Hodnota} & \textbf{Fluent} & \textbf{Hodnota} \\
+		\midrule
+		\texttt{minerals} & 50 & \texttt{mining-rate} & 55 \\
+		\texttt{supply-used} & 12 & \texttt{gas-rate} & 1 \\
+		\texttt{supply-cap} & 15 & \texttt{cc-count} & 1 \\
+		& & \texttt{attack-threshold} & 30 \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+\paragraph{Plán.} ENHSP vrátil plán o~28~akcích, z~toho 18~čekání, za 1,62~s celého volání (vlastní prohledávání 0,12~s). Zkráceně, kde W$\times n$ je $n$~akcí \texttt{wait\_for\_minerals}:
+\begin{center}
+\small W$\times$4, depot, W, Barracks, W$\times$4, Barracks, Refinery, W$\times$2, Marine, W$\times$2, Marine,\\
+\small W$\times$2, Marine, W, Marine, W$\times$2, Marine, Marine.
+\end{center}
+V~modelu odpovídá plán 90~herním sekundám (18 čekání po 5~s). Plán obsahuje i~druhou Barracks a~Refinery, které cíl etapy nepožaduje; hladový plánovač nehledá nejkratší plán (sekce~\ref{sec:kvalita}).
+
+\paragraph{Provedení.} Tabulka~\ref{tab:priklad-prubeh} ukazuje výběr událostí z~deníku hry.
+
+\begin{table}[ht]
+	\centering
+	\caption{Výběr událostí provedení prvního plánu ukázkové hry (herní čas v~sekundách).}
+	\label{tab:priklad-prubeh}
+	\footnotesize
+	\begin{tabular}{@{} r l l @{}}
+		\toprule
+		\textbf{Čas} & \textbf{Událost} & \textbf{Akce nebo popis} \\
+		\midrule
+		0,0 & \texttt{plan\_generated} & etapa 0, 28~akcí \\
+		0,0 & \texttt{plan\_issued} & \texttt{wait\_for\_minerals} \\
+		8,2 & \texttt{plan\_completed} & \texttt{wait\_for\_minerals} \\
+		8,4 & \texttt{plan\_issued} & \texttt{wait\_for\_minerals} \\
+		17,0 & \texttt{reactive\_override} & nouzový Supply Depot \\
+		30,7 & \texttt{plan\_completed} & \texttt{wait\_for\_minerals} \\
+		45,4 & \texttt{plan\_issued} & \texttt{build\_supply\_depot} \\
+		45,5 & \texttt{plan\_completed} & \texttt{build\_supply\_depot} \\
+		50,7 & \texttt{plan\_issued} & \texttt{build\_barracks} \\
+		50,9 & \texttt{plan\_completed} & \texttt{build\_barracks} \\
+		70,0 & \texttt{plan\_issued} & \texttt{build\_barracks} \\
+		70,4 & \texttt{plan\_issued} & \texttt{build\_refinery} \\
+		88,6 & \texttt{plan\_completed} & \texttt{wait\_for\_minerals} \\
+		100,5 & \texttt{plan\_issued} & \texttt{train\_marine} \\
+		100,7 & \texttt{plan\_completed} & \texttt{train\_marine} \\
+		$\vdots$ & & \\
+		142,7 & \texttt{plan\_completed} & \texttt{train\_marine} (šestý) \\
+		142,9 & \texttt{plan\_generated} & etapa 1 \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+Z~průběhu jsou vidět tři vlastnosti vykonávání. Za prvé, čekání končí podle podmínky dokončení, ne podle hodin: většina trvala 4 až 9~s, druhé ale 22~s, protože reaktivní vrstva v~17.~sekundě utratila 100~minerálů za nouzový depot a~banka musela vzrůst o~\texttt{mining-rate} proti stavu při zadání. Za druhé, stavba je hotová, jakmile ji hra eviduje jako zadanou, takže akce staveb trvají zlomky sekundy, ale budova sama se staví dál. Za třetí, první \texttt{train\_marine} čekal 12~s, než se dostavěla první Barracks: doba stavby v~modelu není (sekce~\ref{sec:cas}). Proto plán, který v~modelu trvá 90~s, trval ve hře 143~s. Po splnění cíle agent hned naplánoval etapu~1.
