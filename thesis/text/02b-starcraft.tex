@@ -1,0 +1,257 @@
+\chapter{StarCraft~II jako prostředí agenta}
+\label{chap:sc2}
+
+\section{Pravidla a~cíl hry}
+\label{sec:pravidla}
+
+StarCraft~II~\cite{Starcraft2} je strategická hra v~reálném čase (RTS) pro dva a~více hráčů. Každý hráč volí jednu ze tří ras, Terran, Zerg, nebo Protoss, s~odlišnými budovami, jednotkami i~hospodařením. Hráči začínají na opačných koncích mapy, těží suroviny, stavějí základnu, vyrábějí armádu a~bojují. Hra končí, když jeden z~hráčů přijde o~všechny budovy. Agent i~jeho soupeř hrají za rasu Terran. Popis mechanik v~této kapitole vychází z~herní wiki~\cite{Starcraft2wiki}.
+
+Rozhodování ve hře má dvě úrovně:
+\begin{itemize}
+	\item \textbf{makromanagement}, hospodaření: kdy postavit kterou budovu, kolik a~jakých jednotek vyrobit a~kdy rozšířit základnu. Ten agent plánuje;
+	\item \textbf{mikromanagement}, řízení jednotlivých jednotek v~boji. Ten u~agenta obstarávají jednoduchá pravidla (sekce~\ref{sec:reaktivni}).
+\end{itemize}
+
+\section{Ekonomika}
+\label{sec:ekonomika}
+
+Hráč začíná s~jednou základnou, budovou \emph{Command Center} (dále CC), a~dvanácti dělníky; u~Terranů se dělník jmenuje SCV. CC trénuje dělníky a~dělníci do ní nosí vytěžené suroviny, proto stojí vedle minerálních polí a~gejzírů. Postavit další CC u~jiného naleziště (\emph{expanze}) je jediný způsob, jak zvýšit příjem nad možnosti jedné základny. Vytěžené naleziště přestane přinášet příjem a~ztráta všech CC znamená konec ekonomiky.
+
+Ekonomiku určují tři veličiny:
+\begin{itemize}
+	\item \textbf{Minerály} těží dělníci z~minerálních polí. Těžba roste s~počtem dělníků zhruba lineárně do \emph{saturace}, dvou dělníků na pole, tedy šestnácti na základnu s~osmi poli; další dělníci už téměř nic nepřidají.
+	\item \textbf{Vespénový plyn} lze těžit až po postavení budovy Refinery na gejzíru. U~základny jsou obvykle dva gejzíry, na jednu Refinery připadají nejvýše tři dělníci.
+	\item \textbf{Populace} (ve hře \emph{supply}) je kapacita pro jednotky. SCV a~Marine zabírají~1, Marauder~2, Siege Tank~3. Kapacitu zvyšuje CC o~15 a~Supply Depot o~8, nejvýše na 200. Bez volné kapacity nelze trénovat žádné jednotky; tomu se říká \emph{blokace populace} (\emph{supply block}).
+\end{itemize}
+Suroviny se platí v~okamžiku zadání příkazu, ne po jeho dokončení.
+
+Obrázek~\ref{fig:ekonomika} ukazuje ekonomický cyklus a~fluenty, kterými jej popisuje doména agenta (tabulka~\ref{tab:fluenty}). Dělníci v~doméně nejsou: trénuje je reaktivní vrstva a~generátor problému z~jejich počtu před každým plánováním spočítá rychlost těžby (sekce~\ref{sec:pozadavky}).
+
+\begin{figure}[ht]
+	\centering
+	\begin{tikzpicture}[
+			node distance=12mm and 20mm,
+			box/.style={draw, rounded corners=2pt, align=center, font=\scriptsize, minimum width=27mm, minimum height=11mm, inner sep=2pt},
+			outside/.style={box, dashed},
+			flow/.style={-{Stealth[length=1.8mm]}, semithick},
+			fl/.style={font=\scriptsize\ttfamily, text=black!70, align=center},
+		]
+		\node[outside] (scv) {dělníci (SCV)\\ \textrm{mimo model}};
+		\node[box, right=of scv] (rate) {těžba\\ \texttt{mining-rate},\\ \texttt{gas-rate}};
+		\node[box, right=of rate] (bank) {banka\\ \texttt{minerals},\\ \texttt{vespene}};
+		\node[box, below=of bank] (spend) {stavba a~výcvik\\ \texttt{barracks-count},\\ \texttt{marine-count}, \dots};
+		\node[box, below=of rate] (supply) {populace\\ \texttt{supply-used},\\ \texttt{supply-cap}};
+		\node[box, below=of scv] (cc) {Command Center\\ \texttt{cc-count}};
+		\draw[flow] (scv) -- (rate);
+		\draw[flow] (rate) -- node[above, font=\scriptsize] {čekání} (bank);
+		\draw[flow] (bank) -- node[right, font=\scriptsize] {platba} (spend);
+		\draw[flow] (spend) -- node[below, font=\scriptsize, align=center] {Supply Depot,\\ jednotky} (supply);
+		\draw[flow] (supply) -- node[below, font=\scriptsize] {omezuje} (cc);
+		\draw[flow] (cc) -- node[left, font=\scriptsize] {trénuje} (scv);
+		\draw[flow] (spend.north west) -- node[midway, fill=white, inner sep=1pt, font=\scriptsize, align=center] {expanze,\\ Refinery} (rate.south east);
+	\end{tikzpicture}
+	\caption[Ekonomický cyklus rasy Terran.]{Ekonomický cyklus rasy Terran. Pod názvem každé části jsou fluenty domény, které ji modelují; čárkovaně orámovaná část v~modelu není.}
+	\label{fig:ekonomika}
+\end{figure}
+
+\section{Technologický strom}
+\label{sec:techstrom}
+
+Budovy Terranů se odemykají postupně (obrázek~\ref{fig:techstrom}):
+\begin{itemize}
+	\item Supply Depot je předpokladem pro Barracks a~Barracks pro Factory, která navíc stojí plyn;
+	\item Engineering Bay (dále EBay), kde se zkoumají vylepšení pěchoty, vyžaduje jen CC;
+	\item výrobní budovy lze rozšířit o~\emph{add-on}. Tech Lab odemyká pokročilé jednotky (Marauder v~Barracks, Siege Tank ve Factory) a~výzkumy (Stimpack), Reactor dovoluje vyrábět dvě základní jednotky současně. Agent používá jen Tech Lab. Budova nese nejvýše jeden add-on a~add-on potřebuje volné místo vedle ní.
+\end{itemize}
+
+\begin{figure}[ht]
+	\centering
+	\begin{tikzpicture}[
+			node distance=5mm and 7mm,
+			bld/.style={draw, rounded corners=1pt, font=\scriptsize, minimum height=6mm, inner sep=3pt},
+			unit/.style={draw, rounded corners=3mm, font=\scriptsize, minimum height=6mm, inner sep=3pt, fill=black!6},
+			res/.style={draw, dashed, font=\scriptsize\itshape, minimum height=6mm, inner sep=3pt},
+			req/.style={-{Stealth[length=1.6mm]}, semithick},
+		]
+		\node[bld] (cc) {Command Center};
+		\node[unit, above=of cc] (scv) {SCV};
+		\node[bld, right=of cc] (depot) {Supply Depot};
+		\node[bld, right=of depot] (rax) {Barracks};
+		\node[unit, above=of rax] (marine) {Marine};
+		\node[bld, right=of rax] (raxtl) {Tech Lab};
+		\node[unit, above=of raxtl] (marauder) {Marauder};
+		\node[res, right=of raxtl] (stim) {Stimpack};
+		\node[bld, below=8mm of rax] (factory) {Factory};
+		\node[bld, right=of factory] (factl) {Tech Lab};
+		\node[unit, right=of factl] (tank) {Siege Tank};
+		\node[bld, below=8mm of cc] (ebay) {Engineering Bay};
+		\node[res, below=of ebay] (weap) {Zbraně pěchoty~1};
+		\node[bld, below=of depot, yshift=-12mm] (ref) {Refinery};
+		\draw[req] (cc) -- (scv);
+		\draw[req] (cc) -- (depot);
+		\draw[req] (depot) -- (rax);
+		\draw[req] (rax) -- (marine);
+		\draw[req] (rax) -- (raxtl);
+		\draw[req] (raxtl) -- (marauder);
+		\draw[req] (raxtl) -- (stim);
+		\draw[req] (rax) -- (factory);
+		\draw[req] (factory) -- (factl);
+		\draw[req] (factl) -- (tank);
+		\draw[req] (cc) -- (ebay);
+		\draw[req] (ebay) -- (weap);
+	\end{tikzpicture}
+	\caption[Technologický strom rasy Terran v~rozsahu agenta.]{Technologický strom rasy Terran v~rozsahu, který používá agent. Šipka vede od předpokladu k~tomu, co odemyká; oblé uzly jsou jednotky, čárkované výzkumy. Refinery nemá předpoklad, ale bez ní není plyn pro Factory, Tech Lab, Marauder, Siege Tank a~oba výzkumy.}
+	\label{fig:techstrom}
+\end{figure}
+
+Výroba trvá: Marine se trénuje 18~herních sekund, Marauder 21 a~Siege Tank~32, stavby a~výzkumy desítky sekund. Výrobní budova vyrábí jednu jednotku po druhé a~další řadí do fronty, kterou hráč platí hned při zařazení. Vedle surovin a~populace je tak třetím omezením výrobní kapacita: rozhoduje, jak rychle lze peníze přeměnit na armádu. Tabulka~\ref{tab:sc2-objekty} uvádí ceny, doby výroby a~populaci všech objektů ze stromu. Ostatní budovy a~jednotky, například Starport a~letectvo, agent nepoužívá.
+
+\begin{table}[ht]
+	\centering
+	\caption[Budovy a~jednotky rasy Terran používané agentem.]{Budovy a~jednotky rasy Terran používané agentem: cena v~minerálech a~plynu, doba stavby nebo výroby v~herních sekundách a~populace (u~budov přírůstek populačního limitu)~\cite{Starcraft2wiki}.}
+	\label{tab:sc2-objekty}
+	\footnotesize
+	\begin{tabularx}{\textwidth}{@{} l r r r >{\raggedright\arraybackslash}X @{}}
+		\toprule
+		\textbf{Objekt} & \textbf{Cena} & \textbf{Doba} & \textbf{Pop.} & \textbf{Role a~předpoklad} \\
+		\midrule
+		Command Center (CC) & 400/0 & 71 & $+15$ & základna: trénuje dělníky, přijímá suroviny \\
+		Supply Depot & 100/0 & 21 & $+8$ & zvyšuje populační limit \\
+		Refinery & 75/0 & 21 & -- & na gejzíru; umožňuje těžit plyn \\
+		Barracks & 150/0 & 46 & -- & trénuje pěchotu; vyžaduje Supply Depot \\
+		Factory & 150/100 & 43 & -- & vyrábí vozidla; vyžaduje Barracks \\
+		Engineering Bay & 125/0 & 25 & -- & výzkum zbraní pěchoty \\
+		Tech Lab & 50/25 & 18 & -- & add-on Barracks nebo Factory: Marauder, Siege Tank, Stimpack \\
+		\addlinespace
+		SCV & 50/0 & 12 & 1 & dělník: těží a~staví \\
+		Marine & 50/0 & 18 & 1 & základní pěchota, střílí na zem i~vzduch \\
+		Marauder & 100/25 & 21 & 2 & těžká pěchota proti obrněným cílům; Tech Lab u~Barracks \\
+		Siege Tank & 150/125 & 32 & 3 & tank, v~obléhacím režimu dostřel 13; Tech Lab u~Factory \\
+		\addlinespace
+		Stimpack & 100/100 & 100 & -- & výzkum: dočasně rychlejší pěchota; Tech Lab u~Barracks \\
+		Zbraně pěchoty 1 & 100/100 & 114 & -- & výzkum: $+1$ k~poškození pěchoty; Engineering Bay \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+Ceny v~doméně agenta porovnává s~tabulkou automatický test (sekce~\ref{sec:domena}); doby výroby test nekontroluje.
+
+\section{Základna ve hře}
+\label{sec:zakladna}
+
+Obrázek~\ref{fig:sc2-zakladna} ukazuje základnu agenta v~průběhu jedné hry, od prvních depotů po řadu kasáren s~Tech Laby. Snímky pocházejí ze záznamu první hry hlavní série proti Medium.
+
+\begin{figure}[ht]
+	\centering
+	\begin{subfigure}[t]{0.49\textwidth}
+		\includegraphics[width=\textwidth]{sc2_base_early}
+		\caption{1:40 -- CC uprostřed, dělníci (SCV) na minerálech vpravo, dva Supply Depoty a~dvě Barracks ve stavbě.}
+	\end{subfigure}\hfill
+	\begin{subfigure}[t]{0.49\textwidth}
+		\includegraphics[width=\textwidth]{sc2_base_production}
+		\caption{5:30 -- Factory s~Tech Labem (uprostřed), vlevo Supply Depot, dole CC.}
+	\end{subfigure}
+	\par\medskip
+	\begin{subfigure}[t]{0.49\textwidth}
+		\includegraphics[width=\textwidth]{sc2_expansion}
+		\caption{8:00 -- druhá základna (expanze): CC se saturovanou těžbou (17/16 dělníků), Refinery na gejzírech, Supply Depoty.}
+	\end{subfigure}\hfill
+	\begin{subfigure}[t]{0.49\textwidth}
+		\includegraphics[width=\textwidth]{sc2_base_late}
+		\caption{11:35 -- hlavní základna: řady Barracks s~Tech Laby, Supply Depoty, Refinery vpravo.}
+	\end{subfigure}
+	\caption[Základna agenta ve hře.]{Základna agenta v~průběhu jedné hry proti Medium (první hra hlavní série proti Medium, herní čas v~minutách).}
+	\label{fig:sc2-zakladna}
+\end{figure}
+
+\section{Rozhraní hry}
+\label{sec:rozhrani}
+
+Hra má rozhraní pro programové ovládání, nad kterým existují knihovny pro několik jazyků. Tato práce, stejně jako~\cite{Orava2025}, používá knihovnu \emph{python-sc2} ve variantě \emph{burnysc2}~\cite{BurnySc2}. Agent je v~ní třída odvozená od \texttt{BotAI}. Knihovna volá v~každém kroku hry jeho asynchronní metodu \texttt{on\_step}, ve které má agent přístup k~vlastním jednotkám a~budovám, surovinám a~viditelným nepřátelům a~zadává příkazy. Výpis~\ref{lst:minibot} je nejmenší smysluplný agent: rozděluje dělníky na těžbu a~v~každé nečinné základně trénuje dalšího.
+
+\begin{lstlisting}[language=Python,caption={Minimální agent v~knihovně burnysc2.},label=lst:minibot,float=tb,basicstyle=\ttfamily\footnotesize]
+class MiniBot(BotAI):
+    async def on_step(self, iteration):
+        await self.distribute_workers()
+        for cc in self.townhalls.idle:
+            if self.can_afford(UnitTypeId.SCV):
+                cc.train(UnitTypeId.SCV)
+
+run_game(maps.get("AbyssalReefLE"),
+         [Bot(Race.Terran, MiniBot()),
+          Computer(Race.Terran, Difficulty.Medium)],
+         realtime=False)
+\end{lstlisting}
+
+Hra běží ve dvou režimech:
+\begin{itemize}
+	\item \textbf{krokový} (\texttt{realtime=False}): herní čas pokračuje, až když agent dokončí svůj krok, takže výpočet plánu herní čas nespotřebuje. V~něm běžely hlavní série her;
+	\item \textbf{reálný čas}: hra běží i~během výpočtu. V~něm běžela kontrolní série pro srovnání s~agentem J.~Oravy (sekce~\ref{sec:srovnani-orava}).
+\end{itemize}
+Na nejrychlejším herním tempu odpovídá jedna herní sekunda 22,4 herním krokům (\emph{game loops}). Všechny časy v~práci jsou herní sekundy.
+
+\section{Vestavěná umělá inteligence}
+\label{sec:vestavena-ai}
+
+Soupeřem v~experimentech je vestavěná umělá inteligence hry, skriptovaný agent se sedmi běžnými úrovněmi obtížnosti a~třemi úrovněmi, které podvádějí (vidí celou mapu nebo dostávají suroviny navíc). Nižší úrovně útočí v~předem daných vlnách bez taktického řízení jednotek, vyšší hrají ekonomicky efektivněji a~řídí jednotky v~boji~\cite{Orava2025}. Jako soupeř se hodí, protože je součástí hry, mezi hrami se neučí ani nemění a~má odstupňovanou sílu; výsledky různých prací jsou vůči ní srovnatelné. Použité úrovně uvádí tabulka~\ref{tab:vestavena-ai}.
+
+\begin{table}[ht]
+	\centering
+	\caption{Úrovně vestavěné umělé inteligence a~jejich použití v~práci.}
+	\label{tab:vestavena-ai}
+	\footnotesize
+	\begin{tabularx}{\textwidth}{@{} l >{\raggedright\arraybackslash}X @{}}
+		\toprule
+		\textbf{Úroveň} & \textbf{Použití v~práci} \\
+		\midrule
+		VeryEasy & vývojové série; hlavní série numerického a~klasického agenta (20~her); Orava uvádí výsledek i~proti této úrovni \\
+		Easy & hlavní série numerického a~klasického agenta (20~her) \\
+		Medium & vývojové série; hlavní série numerického a~klasického agenta (20~her); srovnání s~agentem J.~Oravy, který proti této úrovni také měřil \\
+		MediumHard & nepoužita \\
+		Hard & hlavní série numerického agenta (10~her); Orava uvádí výsledek i~proti této úrovni \\
+		Harder, VeryHard & nepoužity \\
+		podvádějící úrovně & nepoužity \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+\section{Agent a~prostředí hry}
+\label{sec:prostredi-agenta}
+
+Úlohu agenta lze popsat čtveřicí PEAS (sekce~\ref{sec:agent}):
+\begin{itemize}
+	\item \textbf{míra výkonu}: výhra proti vestavěné umělé inteligenci, dále délka hry, hodnota armády v~čase a~podíl nevyužitých surovin (kapitola~\ref{chap:experimenty});
+	\item \textbf{prostředí}: zápas jeden na jednoho na mapě Abyssal Reef LE (LE~=~\emph{Ladder Edition}, verze mapy z~hodnoceného žebříčku hry) proti vestavěné umělé inteligenci rasy Terran;
+	\item \textbf{akční členy}: příkazy rozhraní hry pro budovy a~jednotky (postav, trénuj, zkoumej, zaútoč);
+	\item \textbf{senzory}: pozorování, které rozhraní předává v~každém herním kroku (vlastní jednotky a~budovy, suroviny, populace, viditelní nepřátelé).
+\end{itemize}
+
+Tabulka~\ref{tab:klasifikace} zařazuje prostředí podle vlastností ze sekce~\ref{sec:agent}.
+
+\begin{table}[!ht]
+	\centering
+	\caption{Vlastnosti prostředí hry StarCraft~II z~pohledu agenta.}
+	\label{tab:klasifikace}
+	\footnotesize
+	\begin{tabularx}{\textwidth}{@{} l >{\raggedright\arraybackslash}p{2.4cm} >{\raggedright\arraybackslash}X @{}}
+		\toprule
+		\textbf{Vlastnost} & \textbf{Hodnota} & \textbf{Proč} \\
+		\midrule
+		pozorovatelnost & částečná & o~soupeři agent ví jen to, co vidí jeho jednotky (\emph{mlha války}); vlastní ekonomiku a~armádu, jediné, co je v~modelu, ale vidí úplně \\
+		počet agentů & multiagentní, kompetitivní & soupeř jedná současně a~chce agenta porazit \\
+		determinismus & stochastické & budova může být zničena, dělník zabit cestou na staveniště, příkaz odmítnut, protože vedle budovy není místo pro add-on \\
+		epizody & sekvenční & každá stavba a~každý útok ovlivní všechna další rozhodnutí \\
+		změny & dynamické & suroviny přibývají a~stavby se dokončují bez zásahu agenta; v~reálném čase běží hra i~během plánování \\
+		čas a~prostor & spojité & rozhraní je vzorkuje po herních krocích (22,4 za herní sekundu) \\
+		pravidla & známá & ceny, doby výroby a~pravidla hry jsou zveřejněné \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+\paragraph{Zjednodušení na jednoho agenta.} Hra je multiagentní, práce však v~souladu se zadáním modeluje jen vlastního agenta. Soupeř je součástí prostředí, ne racionálním protivníkem: agent jeho záměry nepředvídá, jen pozoruje důsledky (ztracené jednotky a~budovy, nepřítel u~základny) a~reaguje přeplánováním nebo reaktivní obranou. Prostředí se mu tak jeví jako jednoagentní, dynamické a~nedeterministické.
+\begin{itemize}
+	\item \textbf{Proč:} vestavěná umělá inteligence je skriptovaná a~mezi hrami se nemění, takže model racionálního protivníka by nepřinesl nic, co nepřinese pozorování. Předmětem práce je navíc hospodaření s~vlastní ekonomikou, které na záměrech soupeře přímo nezávisí.
+	\item \textbf{Cena:} agent nemůže soupeře předvídat ani se mu přizpůsobit, například posílit obranu před očekávaným útokem. To je jedna z~příčin slabšího výsledku proti obtížnosti Hard (kapitola~\ref{chap:experimenty}).
+\end{itemize}
+
+\paragraph{Typ agenta.} Navržený agent je \emph{agentem řízeným cílem} (sekce~\ref{sec:agent}): z~modelu světa, tedy numerické domény a~aktuálního stavu, a~z~cíle etapy vypočítá plánovačem posloupnost akcí. Úzká reaktivní vrstva, která brání základnu a~předchází blokaci populace, je \emph{reflexním agentem s~modelem}. Agent se neučí; jeho chování mezi hrami mění jen nová verze domény.

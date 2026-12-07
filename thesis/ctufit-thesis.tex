@@ -56,8 +56,8 @@
 \ctufityear{2026} % replace with the year of your defence
 \ctufitdeclarationplace{Praze} % replace with the place where you sign the declaration
 \ctufitdeclarationdate{\today} % replace with the date of signature of the declaration
-\ctufitabstractCZE{Práce se zabývá makromanagementem rasy Terran ve hře StarCraft~II pomocí automatického plánování s~numerickými doménami. Navržený agent modeluje suroviny, rychlost těžby, populaci a~výrobní kapacitu jako numerické fluenty domény v~PDDL~2.1 a~čas jako akce čekání, takže plán je zároveň hrubým rozvrhem. Plánovač ENHSP plánuje po etapách z~aktuálního stavu hry; vykonávací vrstva převádí akce na příkazy hry a~považuje akci za hotovou až po ověření jejího účinku ve hře. Soupeř je chápán jako dynamické prostředí, na jehož změny agent reaguje přeplánováním. Proti vestavěné umělé inteligenci na mapě Abyssal Reef LE vyhrál agent 100~\% her na obtížnostech VeryEasy a~Easy, 85~\% na Medium a~20~\% na Hard. Varianta se stejným vykonáváním, ale s~klasickou doménou bez surovin a~plánovačem Fast Downward vyhrála na týchž semínkách proti Medium jen 25~\% her, protože bez numerického modelu nemá důvod expandovat. Ve srovnání s~klasickým plánováním v~práci J.~Oravy dosahuje agent srovnatelné úspěšnosti bez expertních pravidel v~doméně a~plán počítá za méně než sekundu.}
-\ctufitabstractENG{This thesis addresses macromanagement of the Terran race in StarCraft~II with automated planning over numeric domains. The proposed agent models resources, harvesting rates, supply and production capacity as numeric fluents of a PDDL~2.1 domain and time as wait actions, so that a plan is also a coarse schedule. The ENHSP planner plans stage by stage from the current game state; an execution layer turns actions into game commands and considers an action done only once its effect is observed in the game. The opponent is treated as a dynamic environment to which the agent responds by replanning. Against the built-in AI on the Abyssal Reef LE map the agent won 100~\% of games on the VeryEasy and Easy difficulties, 85~\% on Medium and 20~\% on Hard. A variant with the same execution but a classical domain without resources, planned by Fast Downward, won only 25~\% against Medium on the same seeds, because without the numeric model it has no reason to expand. Compared with classical planning in the thesis of J.~Orava, the agent reaches a comparable win rate without expert rules in the domain and computes a plan in under a second.}
+\ctufitabstractCZE{Práce se zabývá makromanagementem rasy Terran ve hře StarCraft~II pomocí automatického plánování s~numerickými doménami. Agent modeluje suroviny, rychlost těžby, populaci a~výrobní kapacitu jako numerické fluenty domény v~PDDL~2.1 a~čas jako akce čekání, takže plán je zároveň hrubým rozvrhem. Plánovač ENHSP plánuje po etapách z~aktuálního stavu hry; soupeř je chápán jako dynamické prostředí, na jehož změny agent reaguje přeplánováním. Agent byl porovnán s~vestavěnou umělou inteligencí hry, s~variantou s~klasickou doménou bez surovin a~s~klasickým plánováním v~práci J.~Oravy. Numerický model dává za jinak stejných podmínek průkazně úspěšnějšího agenta než klasická varianta, protože jen s~ním agent expanduje. Ve srovnání s~prací J.~Oravy dosahuje agent srovnatelné úspěšnosti bez expertních pravidel v~doméně a~plán obvykle spočítá za méně než sekundu.}
+\ctufitabstractENG{This thesis addresses macromanagement of the Terran race in StarCraft~II with automated planning over numeric domains. The agent models resources, harvesting rates, supply and production capacity as numeric fluents of a PDDL~2.1 domain and time as wait actions, so that a plan is also a coarse schedule. The ENHSP planner plans stage by stage from the current game state; the opponent is treated as a dynamic environment to which the agent responds by replanning. The agent is compared with the built-in AI of the game, with a variant using a classical domain without resources, and with classical planning in the thesis of J.~Orava. With the numeric model the agent wins significantly more often than the classical variant under otherwise equal conditions, because only then does it expand. Compared with Orava's work, it reaches a comparable win rate without expert rules in the domain and usually computes a plan in under a second.}
 \ctufitkeywordsCZE{StarCraft II, automatické plánování, numerické domény, PDDL, ENHSP, RTS hry}
 \ctufitkeywordsENG{StarCraft II, automated planning, numeric domains, PDDL, ENHSP, RTS games}
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -110,6 +110,10 @@
 \usepackage{booktabs}
 \usepackage{array}
 \usepackage{tabularx}
+\usepackage{xltabular} % tabularx that can break across pages (long tables of constants)
+\setlength{\LTcapwidth}{\textwidth}
+\usepackage{enumitem} % compact lists; bullet and number labels stay from the class
+\setlist{itemsep=1pt, parsep=0pt, topsep=3pt, partopsep=0pt}
 \setlength{\emergencystretch}{3em} % long identifiers in Czech text, also in the front matter
 \graphicspath{{figures/}{images/}} % figures/ is generated by experiments/plots.py
 %%%%%%%%%%%%%%%%%%%%%%
@@ -172,8 +176,8 @@
 %%%%%%%%%%%%%%%%%%%
 
 % Use one of the two following commands. The first prints abstracts+keywords on two pages, the second puts them on one page (if possible). \printonepageabstract can also accept an optional argument that specifies a vertical space before both abstracts (the default is 18 mm).
-\printtwopageabstract
-%\printonepageabstract
+%\printtwopageabstract
+\printonepageabstract[8mm] % optional argument: space before each abstract (template default 18 mm)
 
 \tableofcontents % do not remove this command
 %%%%%%%%%%%%%%%%%%%%%%
@@ -201,19 +205,28 @@
 
 \begin{tabular}{rl}
 	ADL    & Action Description Language                             \\
+	AI     & Artificial Intelligence (umělá inteligence)             \\
 	AIBR   & Additive Interval Based Relaxation                      \\
-	API    & Application Programming Interface (aplikační rozhraní) \\
+	CC     & Command Center (základna rasy Terran)                   \\
 	CI     & Confidence Interval (interval spolehlivosti)            \\
+	EBay   & Engineering Bay (budova pro výzkum vylepšení pěchoty)   \\
 	ENHSP  & Expressive Numeric Heuristic Search Planner             \\
 	FD     & Fast Downward                                           \\
+	FF     & Fast-Forward (plánovač a~jeho heuristika)               \\
 	GBFS   & Greedy Best-First Search (hladové prohledávání)         \\
 	HTN    & Hierarchical Task Network                               \\
+	IBAI   & Income Based AI (Kameníkův agent s~modelem příjmu)      \\
 	IPC    & International Planning Competition                      \\
+	JSON   & JavaScript Object Notation                              \\
 	JVM    & Java Virtual Machine                                    \\
+	LE     & Ladder Edition (verze mapy z~hodnoceného žebříčku)      \\
 	LPG    & Local search for Planning Graphs                        \\
+	MULE   & dočasný těžební robot rasy Terran                       \\
 	PDDL   & Planning Domain Definition Language                     \\
+	PEAS   & Performance, Environment, Actuators, Sensors            \\
+	RBAI   & Resource Based AI (Kameníkův agent s~modelem surovin)   \\
 	RTS    & Real-Time Strategy (strategie v~reálném čase)           \\
-	SC2    & StarCraft~II                                            \\
+	SC2    & StarCraft~II (RTS hra společnosti Blizzard Entertainment) \\
 	SCV    & Space Construction Vehicle (dělník rasy Terran)         \\
 	STRIPS & Stanford Research Institute Problem Solver              \\
 	WA$^*$ & Weighted A$^*$ (vážené A$^*$)                           \\

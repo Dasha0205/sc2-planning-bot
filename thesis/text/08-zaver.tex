@@ -6,32 +6,14 @@ Práce navrhla, implementovala a~vyhodnotila agenta pro makromanagement rasy Ter
 
 \section*{Vyhodnocení hypotézy}
 
-Tabulka~\ref{tab:hypoteza} shrnuje dílčí tvrzení hypotézy z~úvodu a~jejich výsledek na zmrazené verzi agenta (kapitola~\ref{chap:experimenty}).
+Výsledky zmrazené verze agenta (kapitola~\ref{chap:experimenty}) k~jednotlivým očekáváním z~úvodu:
 
-\begin{table}[ht]
-	\centering
-	\caption{Vyhodnocení dílčích tvrzení hypotézy.}
-	\label{tab:hypoteza}
-	\footnotesize
-	\begin{tabularx}{\textwidth}{@{} l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X l @{}}
-		\toprule
-		 & \textbf{Kritérium} & \textbf{Výsledek} & \textbf{Závěr} \\
-		\midrule
-		H1 & VeryEasy a~Easy $\ge 90~\%$, Medium $\ge 75~\%$ & 100~\%, 100~\%, 85~\% (CI 64--95~\%) & potvrzeno bodově \\
-		H2 & numerický proti Medium častěji než klasický, $p < 0{,}05$ & 85~\% proti 25~\%, $p < 0{,}001$ & potvrzeno \\
-		H3 & p95 doby plánování $< 2$~s & 1,29 až 1,43~s podle obtížnosti & potvrzeno \\
-		H4 & méně nevyužitých surovin než klasický & absolutně ne; jako podíl vytěžených ano do 12.~minuty & částečně \\
-		\bottomrule
-	\end{tabularx}
-\end{table}
-
-\paragraph{H1.} Agent vyhrál všech 20~her proti VeryEasy i~Easy a~17~z~20 proti Medium. Kritérium je splněno bodovým odhadem, ne však s~95\% jistotou: dolní mez intervalu spolehlivosti proti Medium je 64~\%. Proti Hard, pro který kritérium stanoveno nebylo, vyhrál agent 2~hry z~10.
-
-\paragraph{H2.} Na týchž semínkách vyhrál klasický agent proti Medium 5~her z~20 a~proti Easy 13~z~20; rozdíl je v~obou případech průkazný ($p < 0{,}001$, resp. $p = 0{,}008$). Rozdíl vzniká v~ekonomice: klasický agent v~žádné ze 60~her nepostavil druhou základnu, protože expanze v~jeho doméně nepřispívá k~žádnému cíli, zatímco numerický plánovač ji volí, protože vidí její přínos v~rychlosti těžby. Tvrzení platí s~výhradou, že klasická doména je napsaná v~této práci v~Oravově stylu, ne převzatá.
-
-\paragraph{H3.} Medián doby celého volání plánovače byl 0,70 až 0,83~s a~95.~percentil 1,29 až 1,43~s, a~to při dvou souběžných hrách na čtyřjádrovém notebooku. Samotné prohledávání ENHSP trvá desítky až stovky milisekund; zbytek je režie spuštění JVM a~načtení problému. Fast Downward nad chudší klasickou doménou potřeboval medián 2,2~s. Obava, kvůli které~\cite{Orava2025} suroviny z~domény vypustil, se pro plánovač navržený pro numerické domény nepotvrdila.
-
-\paragraph{H4.} Tvrzení se potvrdilo jen částečně a~jinak, než se čekalo. V~absolutních číslech nechává numerický agent od 9.~minuty v~bance víc surovin než klasický (ve 12.~minutě 6\,188 proti 4\,095), protože vytěží víc než dvakrát tolik. Jako podíl dosud vytěžených surovin, metrika $U(t)$ zavedená v~průběhu vyhodnocení, je neutracená část menší: v~6.~minutě 10~\% proti 52~\%, ve 12.~minutě 24~\% proti 37~\%, v~15.~minutě 30~\% proti 33~\%. Numerický model tedy příjem utrácí výrazně lépe na začátku hry, ale hromadění banky v~pozdní hře neodstranil.
+\begin{itemize}
+	\item \textbf{Proti klasické variantě: potvrzeno.} Na týchž semínkách vyhrál numerický agent proti Medium 17~her z~20 a~klasický 5, proti Easy 20 a~13. Rozdíl je v~obou případech průkazný ($p < 0{,}001$, resp. $p = 0{,}008$). Vzniká v~ekonomice: klasický agent v~žádné ze 60~her nepostavil druhou základnu, protože expanze v~jeho doméně nepřispívá k~žádnému cíli; numerický plánovač ji volí, protože vidí její přínos v~rychlosti těžby. Výhrada: klasická doména je napsaná v~této práci v~Oravově stylu, ne převzatá.
+	\item \textbf{Proti agentovi J.~Oravy: srovnatelné.} Proti Medium 85~\% (95\% interval spolehlivosti 64 až 95~\%), Oravův agent podle jeho práce 75~\% s~doménou Basic a~90~\% s~doménou Expert, vždy z~20~her~\cite{Orava2025}. Na týchž deseti semínkách v~téže infrastruktuře vyhrál náš agent v~reálném čase 7~her a~Oravův 6; rozdíl není průkazný ($p = 1{,}0$). Proti Hard vyhrál náš agent 2~hry z~10, Oravův podle jeho práce 5 až 15~\%.
+	\item \textbf{Rychlost plánování: potvrzeno.} Medián doby celého volání plánovače byl 0,70 až 0,83~s a~95~\% volání skončilo nejpozději za 1,29 až 1,43~s podle obtížnosti, a~to při dvou souběžných hrách na čtyřjádrovém notebooku. Většinu času zabere spuštění JVM a~načtení problému, samotné prohledávání trvá desítky až stovky milisekund. Fast Downward nad chudší klasickou doménou potřeboval medián 2,2~s, práce~\cite{Orava2025} uvádí průměr 3,7 až 4,4~s.
+	\item \textbf{Hospodaření: částečně.} V~absolutních číslech nechává numerický agent od 9.~minuty v~bance víc surovin než klasický (ve 12.~minutě 6\,188 proti 4\,095), protože vytěží víc než dvakrát tolik. Jako podíl dosud vytěžených surovin, metrika $U(t)$ zavedená v~průběhu vyhodnocení, je neutracená část menší: v~6.~minutě 10~\% proti 52~\%, ve 12.~minutě 24~\% proti 37~\%, v~15.~minutě 30~\% proti 33~\%. Numerický model tedy příjem utrácí výrazně lépe na začátku hry, ale hromadění banky v~pozdní hře neodstranil.
+\end{itemize}
 
 \paragraph{Celkově.} Hypotéza se potvrdila v~tom podstatném: numerický model ekonomiky dává proti Medium průkazně silnějšího agenta než klasický model za jinak stejných podmínek a~plánování nad ním je rychlejší, než bylo klasické plánování v~práci~\cite{Orava2025}. Proti Oravovu agentovi je úspěšnost srovnatelná (85~\% proti jeho zveřejněným 90~\%, 7/10 proti 6/10 při hře v~reálném čase na stejném počítači), ale dosažená bez expertních pravidel v~doméně.
 
@@ -47,7 +29,7 @@ Tabulka~\ref{tab:hypoteza} shrnuje dílčí tvrzení hypotézy z~úvodu a~jejich
 \section*{Splnění zadání}
 
 \begin{enumerate}
-	\item \textbf{Rešerše.} Kapitoly~\ref{chap:teorie} a~\ref{chap:souvisejici} shrnují klasické a~numerické plánování, jazyk PDDL a~jeho rozšíření, numerické plánovače (ENHSP, Metric-FF, LPG) a~přístupy k~plánování v~RTS hrách včetně prací~\cite{Orava2025} a~\cite{Kamenik2023}. Na jejich základě byl zvolen ENHSP (sekce~\ref{sec:volba}).
+	\item \textbf{Rešerše.} Kapitoly~\ref{chap:teorie}, \ref{chap:sc2} a~\ref{chap:souvisejici} shrnují klasické a~numerické plánování, jazyk PDDL a~jeho rozšíření, numerické plánovače (ENHSP, Metric-FF, LPG) a~přístupy k~plánování v~RTS hrách včetně prací~\cite{Orava2025} a~\cite{Kamenik2023}. Na jejich základě byl zvolen ENHSP (sekce~\ref{sec:volba}).
 	\item \textbf{Návrh agenta.} Kapitola~\ref{chap:navrh} popisuje agenta, jehož práce se zdroji je modelována numerickými fluenty domény: 25~fluentů a~16~akcí ve verzi v12, akce čekání jako hodiny modelu, etapové cíle se stropem banky a~vykonávací vrstvu, která každou akci ověřuje ve hře.
 	\item \textbf{Implementace a~vyhodnocení.} Agent je implementován nad rozhraním hry knihovnou burnysc2 (kapitola~\ref{chap:implementace}) a~vyhodnocen v~kapitole~\ref{chap:experimenty}: 70~her proti vestavěné umělé inteligenci na čtyřech obtížnostech, 60~her klasické varianty na týchž semínkách, 10~her v~reálném čase a~10~her Oravova agenta v~téže infrastruktuře.
 \end{enumerate}

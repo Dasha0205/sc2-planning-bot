@@ -1,60 +1,98 @@
-\chapter{Automatické plánování a~hra StarCraft~II}
+\chapter{Automatické plánování}
 \label{chap:teorie}
-
-Tato kapitola shrnuje pojmy, na kterých stojí zbytek práce. Nejprve definuje agenta a~vlastnosti prostředí, ve kterém jedná, potom popisuje klasické plánování a~heuristické prohledávání, poté jazyk PDDL a~jeho numerická a~temporální rozšíření, plánovače, které tato rozšíření podporují, a~způsoby, jak plánování nasadit v~prostředí, které se mění nezávisle na agentovi. Kapitolu uzavírá popis těch mechanik hry StarCraft~II, které musí plánovací model zachytit. Výklad plánování vychází z~\cite{Ghallab2004}, pokud není uvedeno jinak.
 
 \section{Agent a~prostředí}
 \label{sec:agent}
 
-\emph{Agent} je cokoli, co vnímá své prostředí pomocí senzorů a~působí na ně pomocí akčních členů~\cite{RussellNorvig2010}. Posloupnost všeho, co agent dosud vnímal, se nazývá \emph{historie vjemů}; chování agenta popisuje \emph{agentní funkce}, která každé historii vjemů přiřadí akci, a~\emph{agentní program} je její implementace. Agent je \emph{racionální}, pokud pro každou historii vjemů volí akci, která podle jeho znalostí maximalizuje očekávanou hodnotu \emph{míry výkonu}, kritéria úspěchu stanoveného zvenčí~\cite{RussellNorvig2010}. Úlohu agenta tak určuje čtveřice míra výkonu, prostředí, akční členy a~senzory (\emph{PEAS}).
+Pojmy v~této sekci jsou převzaty z~\cite{RussellNorvig2010}.
 
-\paragraph{Typy agentů.} Russell a~Norvig~\cite{RussellNorvig2010} rozlišují pět typů agentních programů podle toho, z~čeho odvozují akci:
 \begin{itemize}
-	\item \textbf{jednoduchý reflexní agent} volí akci jen podle aktuálního vjemu pomocí pravidel \emph{podmínka $\to$ akce};
-	\item \textbf{reflexní agent s~modelem} si udržuje vnitřní stav světa, který aktualizuje podle vjemů a~podle modelu toho, jak se svět vyvíjí a~jak na něj působí jeho akce;
-	\item \textbf{agent řízený cílem} k~modelu přidává cíl a~volí akce, které k~němu vedou; k~tomu potřebuje uvažovat o~budoucích stavech, tedy prohledávat nebo plánovat;
-	\item \textbf{agent řízený užitkem} rozlišuje mezi cílovými stavy podle funkce užitku a~volí akce s~nejvyšším očekávaným užitkem;
-	\item \textbf{učící se agent} může kterýkoli z~předchozích typů zlepšovat zkušeností.
-\end{itemize}
-Plánovací agent v~této práci je agentem řízeným cílem: rozhoduje podle modelu světa (domény) a~cíle etapy. Jeho reaktivní vrstva (sekce~\ref{sec:dynamicke}) se chová jako reflexní agent s~modelem.
-
-\paragraph{Vlastnosti prostředí.} Návrh agenta závisí na vlastnostech prostředí, které se podle~\cite{RussellNorvig2010} popisují sedmi dvojicemi:
-\begin{itemize}
-	\item \textbf{plně / částečně pozorovatelné}: zda senzory dávají v~každém okamžiku úplný stav, který je pro rozhodnutí podstatný;
-	\item \textbf{jednoagentní / multiagentní}: zda v~prostředí jednají další agenti, jejichž cíle ovlivňují míru výkonu našeho agenta, a~pokud ano, zda je prostředí kompetitivní, nebo kooperativní;
-	\item \textbf{deterministické / stochastické}: zda je další stav plně určen současným stavem a~akcí agenta;
-	\item \textbf{epizodické / sekvenční}: zda rozhodnutí ovlivňují jen aktuální epizodu, nebo i~všechna budoucí rozhodnutí;
-	\item \textbf{statické / dynamické}: zda se prostředí mění i~ve chvíli, kdy agent uvažuje;
-	\item \textbf{diskrétní / spojité}: zda jsou stav, čas, vjemy a~akce diskrétní;
-	\item \textbf{známé / neznámé}: zda agent zná pravidla, podle kterých se prostředí vyvíjí.
+	\item \textbf{Agent} vnímá své prostředí senzory a~působí na ně akčními členy. Akci volí \emph{agentní funkce} podle posloupnosti dosavadních vjemů.
+	\item \textbf{Racionální agent} volí akci, která podle jeho znalostí maximalizuje očekávanou \emph{míru výkonu}, tedy kritérium úspěchu stanovené zvenčí.
+	\item \textbf{PEAS} je popis úlohy agenta čtveřicí míra výkonu, prostředí, akční členy a~senzory (\emph{performance, environment, actuators, sensors}).
 \end{itemize}
 
-V~multiagentním prostředí může agent ostatní agenty modelovat jako racionální protivníky a~rozhodovat se metodami teorie her, nebo je považovat za součást prostředí, jehož chování nepředvídá, ale pozoruje a~na které reaguje. Druhý přístup je jednodušší a~vhodný tam, kde chování soupeře nelze nebo není třeba předvídat; cenou je, že prostředí se pak agentovi jeví jako nedeterministické. Klasifikace prostředí hry StarCraft~II a~volba mezi oběma přístupy pro agenta této práce jsou v~sekci~\ref{sec:prostredi-agenta}.
+Russell a~Norvig rozlišují pět typů agentů podle toho, z~čeho agent odvozuje akci. V~práci se uplatní dva:
+\begin{itemize}
+	\item \textbf{reflexní agent s~modelem} udržuje vnitřní stav světa a~akci volí pravidly \emph{podmínka $\to$ akce};
+	\item \textbf{agent řízený cílem} má navíc cíl a~hledá posloupnost akcí, která k~němu vede. Musí tedy uvažovat o~budoucích stavech, prohledávat nebo plánovat.
+\end{itemize}
+
+Prostředí se popisuje sedmi dvojicemi vlastností:
+\begin{itemize}
+	\item \textbf{plně / částečně pozorovatelné}: vidí senzory celý stav podstatný pro rozhodnutí?
+	\item \textbf{jednoagentní / multiagentní}: jednají v~prostředí další agenti, jejichž cíle ovlivňují míru výkonu?
+	\item \textbf{deterministické / stochastické}: je další stav určen stavem a~akcí?
+	\item \textbf{epizodické / sekvenční}: ovlivňuje rozhodnutí i~budoucí rozhodnutí?
+	\item \textbf{statické / dynamické}: mění se prostředí, i~když agent uvažuje?
+	\item \textbf{diskrétní / spojité}: jsou stavy a~čas diskrétní?
+	\item \textbf{známé / neznámé}: zná agent pravidla vývoje prostředí?
+\end{itemize}
+Další agenty lze modelovat jako racionální protivníky, nebo je brát jako součást prostředí, které agent jen pozoruje. Druhá možnost je jednodušší, prostředí se ale agentovi jeví jako nedeterministické.
 
 \section{Klasické plánování}
 \label{sec:klasicke}
 
-Automatické plánování hledá posloupnost akcí, která převede systém z~daného počátečního stavu do stavu splňujícího cíl. Obecným modelem je \emph{přechodový systém} $\Sigma = (S, A, E, \gamma)$, kde $S$ je množina stavů, $A$ množina akcí, které ovládá agent, $E$ množina událostí, které přicházejí z~prostředí, a~$\gamma: S \times A \times E \to 2^{S}$ přechodová funkce. Plánování probíhá v~trojici komponent: \emph{plánovač} z~popisu systému a~cíle vytvoří plán, \emph{řídicí jednotka} plán vykonává a~sleduje skutečný stav systému a~\emph{systém} se mění podle akcí i~událostí~\cite{Ghallab2004}. Právě rozdíl mezi modelem, se kterým pracuje plánovač, a~skutečným systémem je místem, kde vzniká potřeba přeplánování (sekce~\ref{sec:dynamicke}).
+Automatické plánování hledá posloupnost akcí, která převede systém z~počátečního stavu do stavu splňujícího cíl. Výklad v~této a~následujících sekcích vychází z~\cite{Ghallab2004}, pokud není uvedeno jinak.
 
-\emph{Klasické plánování} tento model zjednodušuje řadou předpokladů: stavový prostor je konečný, systém je plně pozorovatelný a~deterministický, množina událostí je prázdná (systém se mění jen akcemi agenta), akce nemají trvání a~cílem je dosáhnout některého z~cílových stavů. Plánovací problém je pak trojice $\mathcal{P} = (\Sigma, s_0, g)$ a~jeho řešením je plán $\pi = \langle a_1, \dots, a_k \rangle$, pro který posloupnost stavů $s_i = \gamma(s_{i-1}, a_i)$ končí ve stavu $s_k$ splňujícím $g$.
+\paragraph{Přechodový systém.} Obecným modelem je čtveřice
+\[
+	\Sigma = (S, A, E, \gamma),
+\]
+kde
+\begin{itemize}
+	\item $S$ je množina stavů,
+	\item $A$ je množina akcí agenta,
+	\item $E$ je množina událostí, které přicházejí z~prostředí,
+	\item $\gamma\colon S \times A \times E \to 2^{S}$ je přechodová funkce.
+\end{itemize}
+\emph{Plánovač} z~popisu systému a~cíle vytvoří plán, \emph{řídicí jednotka} jej vykonává a~sleduje skutečný stav a~\emph{systém} se mění podle akcí i~událostí. Kde se model a~skutečnost rozejdou, je nutné přeplánovat (sekce~\ref{sec:dynamicke}).
+
+\paragraph{Předpoklady klasického plánování.}
+\begin{itemize}
+	\item stavů je konečně mnoho;
+	\item systém je plně pozorovatelný a~deterministický;
+	\item událostí není, $E = \emptyset$, svět mění jen agent;
+	\item akce nemají trvání.
+\end{itemize}
+Přechodová funkce se tím zjednoduší na $\gamma\colon S \times A \to S$.
+
+\paragraph{Plánovací problém.} Je to trojice
+\[
+	\mathcal{P} = (\Sigma, s_0, g),
+\]
+kde $s_0 \in S$ je počáteční stav a~$g$ cíl. \emph{Plánem} je posloupnost akcí $\pi = \langle a_1, \dots, a_k \rangle$. Plán problém řeší, jestliže posloupnost stavů
+\[
+	s_i = \gamma(s_{i-1}, a_i), \qquad i = 1, \dots, k,
+\]
+končí ve stavu $s_k$, který splňuje~$g$. Má-li každá akce cenu, je cenou plánu
+\[
+	\mathit{cost}(\pi) = \sum_{i=1}^{k} \mathit{cost}(a_i).
+\]
 
 \subsection{Reprezentace STRIPS}
 
-Stavový prostor se plánovači nepředává výčtem, ale kompaktně. Nejrozšířenější je reprezentace odvozená z~plánovače STRIPS~\cite{Fikes1971}: stav je množina pravdivých atomů a~akce~$a$ je dána množinou předpokladů $\mathit{pre}(a)$, přidávaných atomů $\mathit{add}(a)$ a~odebíraných atomů $\mathit{del}(a)$. Akce je použitelná ve stavu~$s$, pokud $\mathit{pre}(a) \subseteq s$, a~výsledný stav je
-\[
-	\gamma(s, a) = (s \setminus \mathit{del}(a)) \cup \mathit{add}(a).
-\]
-Atomy vznikají dosazením objektů do predikátů a~akce dosazením objektů do parametrizovaných \emph{operátorů}; převodu na konkrétní akce se říká \emph{grounding}. Rozhodnout, zda klasický plánovací problém v~reprezentaci STRIPS má řešení, je PSPACE-úplné~\cite{Ghallab2004}, takže prakticky použitelné plánovače stojí na heuristikách.
-
-\subsection{Heuristické prohledávání stavového prostoru}
-
-Moderní plánovače většinou prohledávají stavový prostor dopředně od počátečního stavu a~řídí se heuristikou $h(s)$, odhadem ceny cesty ze stavu~$s$ do cíle. Algoritmus~\ref{alg:bestfirst} ukazuje obecné prohledávání podle priority (\emph{best-first search}): uzly čekají v~prioritní frontě uspořádané podle ohodnocovací funkce~$f$, v~každém kroku se rozvine uzel s~nejmenším~$f$ a~jeho následníci se do fronty vloží. Jednotlivé algoritmy se liší jen funkcí~$f$, kde $g(s)$ je cena dosud nalezené cesty z~$s_0$ do~$s$:
+Stavy se plánovači nepředávají výčtem, ale popisem. Reprezentace odvozená z~plánovače STRIPS~\cite{Fikes1971}:
 \begin{itemize}
-	\item \textbf{$A^*$}: $f(s) = g(s) + h(s)$. Je-li~$h$ \emph{přípustná}, tedy nikdy nepřecení skutečnou cenu $h^*(s)$, nalezne $A^*$ plán s~nejnižší cenou~\cite{RussellNorvig2010}.
-	\item \textbf{Vážené $A^*$ (WA$^*$)}: $f(s) = g(s) + w \cdot h(s)$ pro $w > 1$. Prohledává méně uzlů a~s~přípustnou~$h$ je nalezený plán nejvýše $w$-krát dražší než optimální.
-	\item \textbf{Hladové prohledávání} (\emph{greedy best-first search}, GBFS): $f(s) = h(s)$. Cenu cesty ignoruje, plán nalezne zpravidla nejrychleji, kvalitu však nezaručuje.
+	\item \textbf{stav} je množina pravdivých atomů;
+	\item \textbf{akce}~$a$ je dána předpoklady $\mathit{pre}(a)$, přidávanými atomy $\mathit{add}(a)$ a~odebíranými atomy $\mathit{del}(a)$;
+	\item akce je ve stavu~$s$ \textbf{použitelná}, pokud $\mathit{pre}(a) \subseteq s$, a~vede do stavu
+	\[
+		\gamma(s, a) = (s \setminus \mathit{del}(a)) \cup \mathit{add}(a).
+	\]
 \end{itemize}
-Plánovače s~$A^*$ a~přípustnou heuristikou se označují jako \emph{optimální}, ostatní jako \emph{vyhovující} (\emph{satisficing}). Pro agenta, který plánuje opakovaně během hry, je rozhodující doba výpočtu; tato volba se v~práci měří v~kapitole~\ref{chap:experimenty}.
+Atomy vznikají dosazením objektů do predikátů a~akce dosazením objektů do parametrizovaných \emph{operátorů}; tomuto převodu se říká \emph{grounding}. Rozhodnout, zda má problém v~reprezentaci STRIPS řešení, je PSPACE-úplné~\cite{Ghallab2004}. Prakticky použitelné plánovače proto stojí na heuristikách.
+
+\section{Heuristické prohledávání}
+\label{sec:prohledavani}
+
+Moderní plánovače většinou prohledávají stavový prostor dopředně od $s_0$ a~řídí se \emph{heuristikou} $h(s)$, odhadem ceny cesty ze stavu~$s$ do cíle. Algoritmus~\ref{alg:bestfirst} je prohledávání podle priority (\emph{best-first search}): uzly čekají v~prioritní frontě podle ohodnocovací funkce~$f$ a~v~každém kroku se rozvine uzel s~nejmenším~$f$. Algoritmy se liší jen volbou~$f$; $g(s)$ značí cenu dosud nalezené cesty z~$s_0$ do~$s$.
+\begin{itemize}
+	\item \textbf{$A^*$}: $f(s) = g(s) + h(s)$. Je-li~$h$ \emph{přípustná}, tedy nikdy nepřecení skutečnou cenu $h^*(s)$, najde $A^*$ nejlevnější plán~\cite{RussellNorvig2010}.
+	\item \textbf{Vážené $A^*$ (WA$^*$)}: $f(s) = g(s) + w \cdot h(s)$, $w \ge 1$. Větší váha znamená méně rozvinutých uzlů; s~přípustnou~$h$ je plán nejvýše $w$-krát dražší než optimální. Pro $w = 1$ jde o~$A^*$.
+	\item \textbf{Hladové prohledávání} (\emph{greedy best-first search}, GBFS): $f(s) = h(s)$. Cenu cesty nebere v~úvahu, plán zpravidla najde nejrychleji, ale kvalitu nezaručuje.
+\end{itemize}
+Plánovače s~$A^*$ a~přípustnou heuristikou se nazývají \emph{optimální}, ostatní \emph{vyhovující} (\emph{satisficing}).
 
 \begin{algorithm}[ht]
 	\caption{Prohledávání podle priority s~ohodnocovací funkcí~$f$.}
@@ -77,100 +115,195 @@ Plánovače s~$A^*$ a~přípustnou heuristikou se označují jako \emph{optimál
 	\Return{\textsc{neúspěch}}\;
 \end{algorithm}
 
-Heuristiky se odvozují z~\emph{relaxace} problému, nejčastěji z~vypuštění odebíraných atomů (\emph{delete relaxation}): v~relaxovaném problému se množina pravdivých atomů jen zvětšuje, a~ten je proto řešitelný v~polynomiálním čase. Heuristiky $h_{\max}$ a~$h_{\mathrm{add}}$~\cite{BonetGeffner2001} odhadují cenu dosažení atomu~$p$ ze stavu~$s$ rekurzivně:
+\section{Heuristiky z~relaxace}
+\label{sec:heuristiky}
+
+Heuristiky se odvozují z~\emph{relaxace}, zjednodušeného problému, který se řeší snadno. Nejčastěji se vypouštějí odebírané atomy (\emph{delete relaxation}): množina pravdivých atomů pak jen roste a~relaxovaný problém je řešitelný v~polynomiálním čase. Heuristiky $h_{\max}$ a~$h_{\mathrm{add}}$~\cite{BonetGeffner2001} odhadují cenu dosažení atomu~$p$ ze stavu~$s$ rekurzivně:
 \[
 	h(s, p) =
 	\begin{cases}
 		0 & \text{pokud } p \in s,\\
-		\min\limits_{a:\, p \in \mathit{add}(a)} \big[\,\mathit{cost}(a) + h(s, \mathit{pre}(a))\,\big] & \text{jinak,}
+		\min\limits_{a:\, p \in \mathit{add}(a)} \big[\,\mathit{cost}(a) + h(s, \mathit{pre}(a))\,\big] & \text{jinak.}
 	\end{cases}
 \]
-a~liší se tím, jak skládají cenu množiny atomů~$P$:
+Liší se tím, jak skládají cenu množiny atomů~$P$:
 \[
 	h_{\max}(s, P) = \max_{p \in P} h(s, p),
 	\qquad
 	h_{\mathrm{add}}(s, P) = \sum_{p \in P} h(s, p).
 \]
-Hodnotou heuristiky stavu je $h(s, g)$. Heuristika $h_{\max}$ je přípustná, protože každý plán musí zaplatit alespoň nejdražší podcíl, ale málo informativní. Heuristika $h_{\mathrm{add}}$ předpokládá, že podcíle jsou nezávislé, a~když sdílejí akce, cenu přecení; přípustná proto není, ale stavy rozlišuje lépe a~s~GBFS vede k~rychlému nalezení plánu. Heuristika FF počítá délku relaxovaného plánu extrahovaného z~plánovacího grafu~\cite{Hoffmann2001,Blum1997} a~plánovač LAMA ji kombinuje s~heuristikou založenou na \emph{landmarcích}, tj.~faktech, které musí platit v~každém řešení~\cite{Richter2010}. Obě jsou součástí systému Fast Downward~\cite{Helmert2006}.
+Hodnotou heuristiky stavu je $h(s, g)$.
+\begin{itemize}
+	\item $h_{\max}$ je přípustná, protože každý plán musí zaplatit alespoň nejdražší podcíl. Stavy ale rozlišuje hrubě.
+	\item $h_{\mathrm{add}}$ předpokládá, že podcíle jsou nezávislé. Sdílejí-li akce, cenu přecení, a~přípustná proto není. S~GBFS ale obvykle vede k~plánu rychleji.
+\end{itemize}
 
-\section{Jazyk PDDL a~jeho numerická rozšíření}
+Další dvě heuristiky se v~práci objevují jen kvůli plánovači Fast Downward~\cite{Helmert2006}, který používá klasická srovnávací varianta agenta. Heuristika FF (podle plánovače \emph{Fast-Forward}) počítá délku relaxovaného plánu~\cite{Hoffmann2001,Blum1997}. Plánovač LAMA ji kombinuje s~heuristikou z~\emph{landmarků}, faktů, které musí platit v~každém řešení~\cite{Richter2010}; jeho konfiguraci LAMA-first používá Orava~\cite{Orava2025} i~klasická varianta této práce.
+
+\section{Jazyk PDDL a~numerické fluenty}
 \label{sec:pddl}
 
-\emph{Planning Domain Definition Language} (PDDL)~\cite{Ghallab1998} je společný vstupní jazyk doménově nezávislých plánovačů, vzniklý pro mezinárodní plánovací soutěž IPC. Odděluje popis \emph{domény} (typy, predikáty, funkce a~operátory) od popisu \emph{problému} (objekty, počáteční stav a~cíl). Doména deklaruje v~sekci \texttt{:requirements}, které rysy jazyka používá, a~plánovač podle ní pozná, zda ji umí zpracovat. Výpis~\ref{lst:strips} ukazuje operátor v~čistě propoziční podobě: stavbu kasáren (Barracks), která vyžaduje postavený Supply Depot.
+\emph{Planning Domain Definition Language} (PDDL)~\cite{Ghallab1998} je společný vstupní jazyk doménově nezávislých plánovačů, vzniklý pro mezinárodní plánovací soutěž IPC. Úlohu dělí do dvou souborů:
+\begin{itemize}
+	\item \textbf{doména}: požadované rysy jazyka (\texttt{:requirements}), typy, predikáty, funkce a~operátory;
+	\item \textbf{problém}: objekty, počáteční stav (\texttt{:init}), cíl (\texttt{:goal}) a~případně metrika.
+\end{itemize}
+Podle \texttt{:requirements} plánovač pozná, zda doménu umí zpracovat. Výpis~\ref{lst:pddl-operator} ukazuje tvar operátoru.
 
-\begin{lstlisting}[caption={Propoziční operátor v~PDDL.},label=lst:strips,float,basicstyle=\ttfamily\small]
-(:action build_barracks
-  :parameters (?b - barracks ?d - depot)
-  :precondition (and (built ?d) (not (built ?b)))
-  :effect (built ?b))
+\begin{lstlisting}[caption={Tvar operátoru v~PDDL s~predikáty i~numerickým fluentem.},label=lst:pddl-operator,basicstyle=\ttfamily\footnotesize]
+(:action nazev
+  :parameters (?x - typ)
+  :precondition (and (p ?x) (>= (f) 10))
+  :effect (and (not (p ?x)) (q ?x)
+               (decrease (f) 10)))
 \end{lstlisting}
 
-Takový model zná jen to, \emph{zda} budova stojí. Nezná její cenu, dobu stavby ani to, kolik surovin agent právě má a~jak rychle je získává. Tyto veličiny jsou ve hře spojité, nebo alespoň mají příliš mnoho hodnot na to, aby je bylo rozumné kódovat atomy.
+\subsection{Numerické fluenty}
 
-\subsection{Numerické fluenty v~PDDL~2.1}
+Atomy říkají jen, \emph{zda} něco platí. Veličiny s~mnoha hodnotami, například množství peněz, jimi kódovat rozumně nejde. PDDL~2.1~\cite{FoxLong2003} proto zavádí \emph{numerické fluenty}:
+\begin{itemize}
+	\item \textbf{deklarace}: funkce v~sekci \texttt{:functions}, jejichž hodnotou je racionální číslo;
+	\item \textbf{numerická podmínka} v~předpokladu nebo cíli má tvar $\xi \bowtie 0$, kde $\xi$ je aritmetický výraz nad fluenty a~$\bowtie \in \{<, \le, =, \ge, >\}$;
+	\item \textbf{numerický efekt} fluent přiřadí (\texttt{assign}), zvětší (\texttt{increase}), zmenší (\texttt{decrease}) nebo vynásobí (\texttt{scale-up}, \texttt{scale-down}); všechny efekty akce se vyhodnocují nad hodnotami \emph{před} jejím provedením;
+	\item \textbf{metrika} je výraz, který má plán minimalizovat, například \texttt{(:metric minimize (total-cost))};
+	\item \textbf{stav} je dvojice: množina pravdivých atomů a~hodnoty fluentů.
+\end{itemize}
 
-Verze PDDL~2.1~\cite{FoxLong2003} zavádí \emph{numerické fluenty}: funkce deklarované v~sekci \texttt{:functions}, jejichž hodnota je racionální číslo a~mění se akcemi. Předpoklad akce může obsahovat \emph{numerickou podmínku} $\xi \bowtie 0$, kde $\xi$ je aritmetický výraz nad fluenty a~$\bowtie \in \{<, \le, =, \ge, >\}$, a~efekt může fluent přiřadit (\texttt{assign}), zvětšit (\texttt{increase}), zmenšit (\texttt{decrease}) nebo vynásobit (\texttt{scale-up}, \texttt{scale-down}) o~hodnotu výrazu. Problém může navíc stanovit \emph{metriku}, tj.~výraz, který má plán minimalizovat nebo maximalizovat (\texttt{:metric minimize (total-cost)}).
+Numerické plánování je výrazně těžší než klasické. Stavů může být nekonečně mnoho a~existence plánu je obecně nerozhodnutelná~\cite{Scala2020}. Scala a~kol.~\cite{Scala2020} proto vymezují \emph{jednoduché} numerické podmínky: lineární nerovnosti nad fluenty, které akce mění jen o~konstantu. Ani tato třída není rozhodnutelná, dají se v~ní ale efektivně počítat heuristiky (sekce~\ref{sec:subgoaling}). Efekt, který přičte hodnotu jiného fluentu, například \texttt{(increase (f) (r))}, z~této třídy vybočuje. Takové efekty má i~doména agenta (sekce~\ref{sec:cas}).
 
-Stav numerického plánovacího problému je dvojice $(s_P, s_V)$: množina pravdivých atomů a~ohodnocení numerických proměnných. Akce je použitelná, platí-li ve stavu její propoziční i~numerické předpoklady, a~její numerické efekty se vyhodnocují nad hodnotami \emph{před} provedením akce. Výpis~\ref{lst:numeric} ukazuje tentýž operátor jako výpis~\ref{lst:strips}, tentokrát s~cenou ve fluentu \texttt{minerals} a~s~počtem budov jako číslem místo objektů.
+\subsection{Čas a~PDDL+}
 
-\begin{lstlisting}[caption={Numerický operátor v~PDDL~2.1.},label=lst:numeric,float,basicstyle=\ttfamily\footnotesize]
-(:action build_barracks
-  :parameters ()
-  :precondition (and (>= (minerals) 150) (>= (depot-count) 1))
-  :effect (and (decrease (minerals) 150)
-               (increase (barracks-count) 1)))
-\end{lstlisting}
+PDDL~2.1 má úrovně~\cite{FoxLong2003}:
+\begin{itemize}
+	\item \textbf{úroveň~1}: PDDL bez čísel (STRIPS a~ADL), tedy jazyk před verzí~2.1;
+	\item \textbf{úroveň~2}: numerické fluenty u~okamžitých akcí;
+	\item \textbf{úroveň~3}: \emph{akce s~dobou trvání} (\emph{durative actions}) s~podmínkami a~efekty na začátku, na konci a~po celou dobu akce;
+	\item \textbf{úroveň~4}: \emph{spojité efekty}, kdy se fluent mění úměrně uplynulému času.
+\end{itemize}
+Úroveň~5 popisuje až PDDL+~\cite{FoxLong2006}. Odděluje změny, které působí agent, od změn, které působí svět. \emph{Procesy} spojitě mění fluenty, dokud platí jejich podmínka, a~\emph{události} nastanou samy, jakmile jejich podmínka začne platit. Plánovačů, které PDDL+ podporují, je však málo. Agent této práce zůstává na úrovni~2 a~čas modeluje akcí čekání (sekce~\ref{sec:cas}).
 
-Numerické plánování je výrazně těžší než klasické. Jakmile proměnné mohou nabývat neomezeně mnoha hodnot, stavový prostor přestává být konečný a~problém existence plánu je obecně nerozhodnutelný; jak připomínají Scala a~kol.~\cite{Scala2020}, rozhodnutelné zůstávají jen silně omezené třídy. V~literatuře se proto rozlišuje \emph{jednoduché} numerické plánování, v~němž efekty mění proměnné jen o~konstantu a~podmínky jsou lineární, a~\emph{obecné} numerické plánování s~efekty závislými na jiných proměnných nebo nelineárními výrazy~\cite{Scala2016,Scala2020}. Pro tuto práci je rozdíl podstatný: efekt typu \texttt{(increase (minerals) (mining-rate))}, kterým doména v~kapitole~\ref{chap:navrh} modeluje těžbu, přičítá hodnotu jiného fluentu, a~doména tedy do jednoduché třídy nepatří.
+\section{Plánovač ENHSP}
+\label{sec:enhsp}
 
-\subsection{Čas: akce s~dobou trvání a~PDDL+}
+ENHSP (\emph{Expressive Numeric Heuristic Search Planner})~\cite{ENHSPweb} je dopředný heuristický plánovač pro numerické plánování včetně nelineárních výrazů a~PDDL+. Je napsán v~Javě a~spouští se jako samostatný program nad dvěma soubory PDDL. Popis v~této sekci vychází ze zdrojového kódu~\cite{ENHSPcode} a~z~článků autorů, na které se odkazuje.
 
-PDDL~2.1 je rozděleno do úrovní~\cite{FoxLong2003}. Úroveň~2 přidává numerické fluenty k~okamžitým akcím, úroveň~3 zavádí \emph{akce s~dobou trvání} (\emph{durative actions}) s~podmínkami a~efekty vázanými na začátek, konec a~celé trvání akce a~úroveň~4 \emph{spojité efekty}, kdy se fluent mění úměrně uplynulému času, například \texttt{(increase (minerals) (* \#t (mining-rate)))}. Plánem je pak rozvrh akcí v~čase a~jeho kvalitu typicky měří celková doba (\emph{makespan}).
+\subsection{Od souborů PDDL k~plánu}
 
-PDDL+~\cite{FoxLong2006} jde dál a~odděluje změny, které působí agent, od změn, které působí svět. \emph{Procesy} probíhají, kdykoli platí jejich podmínka, a~spojitě mění fluenty (například těžba, dokud pracují dělníci); \emph{události} nastávají okamžitě, jakmile platí jejich podmínka, a~agent je nemůže odmítnout. To je pro hry přirozený model: těžba surovin ani dokončení stavby nejsou akce agenta, ale děje prostředí. Cenou je výpočetní náročnost: plánovač musí uvažovat o~čase jako o~spojité veličině a~podporu PDDL+ nabízí jen malá část plánovačů.
+Jedno volání ENHSP má tyto kroky (obrázek~\ref{fig:enhsp}):
+\begin{enumerate}
+	\item \textbf{parsování} domény a~problému;
+	\item \textbf{grounding}: z~operátorů vzniknou konkrétní akce;
+	\item \textbf{zjednodušení}: vyřadí se akce, jejichž předpoklady stojí na nepravdivých nebo neměnných faktech. Ve výchozím nastavení se spustí i~intervalová relaxace AIBR~\cite{Scala2016}, která odhadne, jakých hodnot mohou fluenty nabýt, a~ponechá jen dosažitelné akce. Zjistí-li už tato analýza, že cíl dosažitelný není, ENHSP skončí;
+	\item \textbf{heuristika} se sestaví nad zjednodušenou úlohou;
+	\item \textbf{prohledávání}; nalezený plán se vypíše na standardní výstup se statistikami a~na požádání uloží do souboru.
+\end{enumerate}
 
-Mezi okamžitými akcemi úrovně~2 a~spojitým časem úrovně~4 existuje prostřední cesta, kterou volí i~tato práce: diskretizovat čas pomocí explicitní akce \enquote{čekání}, která v~jednom kroku přičte k~fluentům to, co by se za pevný časový úsek nastřádalo. Plán zůstává posloupností okamžitých akcí a~stačí na něj plánovač úrovně~2, přitom ale nese informaci o~tom, \emph{kdy} si agent danou akci může dovolit. Důvody této volby a~její cena jsou rozebrány v~sekci~\ref{sec:cas}.
+\begin{figure}[ht]
+	\centering
+	\begin{tikzpicture}[
+			node distance=5mm and 6mm,
+			box/.style={draw, rounded corners=2pt, align=center, font=\scriptsize, minimum height=9mm, inner sep=3pt},
+			file/.style={box, fill=black!8},
+			flow/.style={-{Stealth[length=1.6mm]}, semithick},
+		]
+		\node[file] (dom) {\texttt{domain.pddl}};
+		\node[file, below=of dom] (prob) {\texttt{problem.pddl}};
+		\node[box, anchor=west] (parse) at ($(dom.east)!0.5!(prob.east) + (8mm,0)$) {parsování};
+		\node[box, right=of parse] (ground) {grounding\\ konkrétní akce};
+		\node[box, right=of ground] (simp) {zjednodušení\\ a~AIBR};
+		\node[box, below=10mm of simp] (heur) {heuristika\\ (\texttt{-h})};
+		\node[box, left=of heur] (search) {prohledávání\\ (\texttt{-s})};
+		\node[file, left=of search] (plan) {plán (\texttt{-sp})\\ a~statistiky};
+		\draw[flow] (dom.east) -- (parse.west);
+		\draw[flow] (prob.east) -- (parse.west);
+		\draw[flow] (parse) -- (ground);
+		\draw[flow] (ground) -- (simp);
+		\draw[flow] (simp) -- node[right, font=\scriptsize, align=left] {numerická\\ úloha} (heur);
+		\draw[flow] (heur) -- (search);
+		\draw[flow] (search) -- (plan);
+	\end{tikzpicture}
+	\caption[Zpracování problému v~plánovači ENHSP.]{Zpracování problému v~plánovači ENHSP podle zdrojového kódu~\cite{ENHSPcode}. V~závorkách jsou přepínače příkazové řádky, které daný krok ovlivňují.}
+	\label{fig:enhsp}
+\end{figure}
 
-\section{Plánovače pro numerické domény}
-\label{sec:planovace}
+\subsection{Numerický subgoaling}
+\label{sec:subgoaling}
 
-Numerické plánovače rozšiřují myšlenky heuristického prohledávání tak, aby relaxace dávala smysl i~pro čísla. Ignorovat odebírané atomy nestačí; je třeba rozhodnout, co znamená relaxovat efekt \texttt{decrease} nebo podmínku $\ge$. Následující přehled se omezuje na plánovače, které jsou dlouhodobě udržované a~v~úvahu připadaly pro tuto práci.
-
-\paragraph{Metric-FF}~\cite{Hoffmann2003} přenáší heuristiku FF na numerické proměnné. V~relaxaci ignoruje efekty, které hodnotu proměnné vzhledem k~podmínkám zhoršují, takže se hodnoty mohou jen přibližovat ke splnění podmínek, a~počítá délku relaxovaného plánu. Prohledává algoritmem \emph{enforced hill-climbing} s~návratem k~úplnému best-first prohledávání. Podporuje lineární podmínky a~efekty PDDL~2.1 úrovně~2, nikoli akce s~dobou trvání.
-
-\paragraph{LPG}~\cite{Gerevini2003,Gerevini2008} je plánovač založený na lokálním prohledávání v~prostoru částečných plánů reprezentovaných \emph{numerickým grafem akcí}. Podporuje numerické fluenty i~akce s~dobou trvání a~pracuje v~režimu \emph{anytime}: po nalezení prvního plánu jej dále zlepšuje vzhledem k~metrice, která může kombinovat více kritérií~\cite{Gerevini2008}. Lokální prohledávání je rychlé, ale nedeterministické a~neúplné.
-
-\paragraph{ENHSP} (\emph{Expressive Numeric Heuristic Search Planner})~\cite{ENHSPweb} je dopředný heuristický plánovač pro obecné numerické plánování včetně nelineárních výrazů a~PDDL+. Nabízí několik rodin heuristik: heuristiku AIBR založenou na intervalové relaxaci~\cite{Scala2016}, numerické zobecnění $h_{\mathrm{add}}$ a~$h_{\max}$ pomocí \emph{subgoalingu}, tedy rozkladu numerických podmínek na podcíle, a~jejich varianty $h_{\mathrm{radd}}$ a~$h_{\mathrm{rmax}}$ s~redundantními omezeními~\cite{Scala2020}, heuristiku $h_{\mathrm{mrp}}$ založenou na extrakci relaxovaného plánu, v~němž se akce mohou opakovat, a~numerické landmarky~\cite{Scala2017}. Heuristiky lze kombinovat s~GBFS, $A^*$ i~WA$^*$; výchozí konfigurace je $h_{\mathrm{add}}$ s~GBFS. ENHSP je napsán v~Javě.
-
-Princip numerického subgoalingu lze ukázat zjednodušeně. Numerická podmínka $\psi \equiv \xi \ge 0$ s~lineárním výrazem~$\xi$ je v~relaxaci podcílem jako atom. Akce~$a$ k~ní \emph{přispívá}, jestliže její efekty zvětšují~$\xi$ o~kladnou hodnotu $\Delta_a(\psi)$; relaxace dovoluje akci opakovat, takže ze stavu~$s$ je třeba ji provést $\lceil -\xi(s) / \Delta_a(\psi) \rceil$krát~\cite{Scala2020}. Cena numerického podcíle je pak
+Heuristiky ENHSP, které agent používá, pocházejí z~práce Scaly a~kol.~\cite{Scala2020} a~rozšiřují $h_{\max}$ a~$h_{\mathrm{add}}$ o~numerické podmínky:
+\begin{itemize}
+	\item \textbf{podcílem} je kromě atomu i~jednoduchá numerická podmínka $\psi \equiv \xi \ge 0$;
+	\item akce~$a$ k~$\psi$ \textbf{přispívá}, jestliže jedno její provedení zvětší~$\xi$ o~kladnou konstantu $N_{\psi,a}$; množinu takových akcí značíme $\mathit{ach}(s, \psi)$;
+	\item relaxace dovoluje akci \textbf{opakovat} a~počet opakování nezaokrouhluje; ze stavu~$s$ je jich potřeba $-\xi(s) / N_{\psi,a}$.
+\end{itemize}
+Odhad ceny podmínky ve variantě $\hat h_{\mathrm{add}}$ je~\cite[rov.~11]{Scala2020}
 \[
-	h(s, \psi) =
+	\hat h_{\mathrm{add}}(s, \psi) =
 	\begin{cases}
 		0 & \text{pokud } s \models \psi,\\
-		\min\limits_{a \text{ přispívá k } \psi} \Big[\, \Big\lceil \dfrac{-\xi(s)}{\Delta_a(\psi)} \Big\rceil \cdot \mathit{cost}(a) + h(s, \mathit{pre}(a)) \,\Big] & \text{jinak,}
+		\min\limits_{a \in \mathit{ach}(s, \psi)} \Big[\, \dfrac{-\xi(s)}{N_{\psi,a}} \cdot \mathit{cost}(a) + \hat h_{\mathrm{add}}(s, \mathit{pre}(a)) \,\Big] & \text{jinak.}
 	\end{cases}
 \]
-a~ceny podcílů se skládají maximem nebo součtem jako u~$h_{\max}$ a~$h_{\mathrm{add}}$. Na doméně této práce to dává názorný odhad. Předpoklad $\texttt{minerals} \ge 150$ akce \texttt{build\_barracks} je ve stavu se 50~minerály a~rychlostí těžby 55 nesplněn; přispívá k~němu akce čekání s~$\Delta = 55$, takže heuristika odhadne $\lceil 100 / 55 \rceil = 2$~čekání. Heuristika tak plánovač vede k~tomu, aby čekal právě tak dlouho, kolik chybí, místo aby čekání přidával naslepo.
+Cena předpokladů se počítá jen jednou, i~když se akce opakuje. Ostatní varianty:
+\begin{itemize}
+	\item \textbf{$\hat h_{\max}$} skládá podcíle maximem a~cenu předpokladů bere z~nejlevnější přispívající akce~\cite[rov.~15]{Scala2020}. Pro problémy s~jednoduchými numerickými podmínkami je přípustná~\cite[věta~5.4]{Scala2020}; $\hat h_{\mathrm{add}}$ přípustná není.
+	\item \textbf{$\hat h_{\mathrm{radd}}$, $\hat h_{\mathrm{rmax}}$} přidávají ke každé dvojici numerických podmínek v~konjunkci \emph{redundantní omezení}, jejich součet. Ten zachytí část interakcí mezi podcíli, které základní relaxace ignoruje~\cite[sek.~7]{Scala2020}.
+	\item \textbf{$h_{\mathrm{mrp}}$}~\cite{Scala2020icaps} sestaví nad stejnou relaxací \emph{relaxovaný plán s~opakováním akcí} (\emph{multi-repetition relaxed plan}). Hodnotou je jeho cena, v~implementaci ENHSP součet cen akcí násobených zaokrouhleným počtem opakování~\cite{ENHSPcode}. Akce sdílená více podcíli se započítá jednou, ne pro každý podcíl zvlášť jako v~$\hat h_{\mathrm{add}}$. Přípustná není.
+\end{itemize}
+Podmínky, které akce mění o~hodnotu jiného fluentu, jednoduché nejsou. Pro ně článek kombinuje subgoaling s~intervalovou relaxací~\cite[sek.~11]{Scala2020}.
 
-\paragraph{Numeric Fast Downward}~\cite{Aldinger2017} rozšiřuje systém Fast Downward o~numerické proměnné a~intervalové relaxační heuristiky s~cenami akcí. Těží z~vyspělé infrastruktury Fast Downward, je ale výzkumným prototypem bez oficiálních distribucí.
+\subsection{Konfigurace}
 
-\paragraph{Fast Downward}~\cite{Helmert2006} sám je plánovač klasický. Numerické fluenty nepodporuje (s~výjimkou ceny akcí \texttt{total-cost}), a~proto jej použil Orava jen nad doménou bez surovin~\cite{Orava2025}. V~této práci slouží jako plánovač klasické srovnávací varianty agenta.
+Heuristiku vybírá přepínač \texttt{-h}, prohledávání přepínač \texttt{-s}; přepínač \texttt{-planner} nastaví obojí najednou podle předem připravené konfigurace. Bez nich ENHSP použije $\hat h_{\mathrm{add}}$ s~GBFS~\cite{ENHSPcode}. Tabulka~\ref{tab:enhsp-konfigurace} uvádí konfigurace, které agent zná pod jmény v~\texttt{planning/planner.py}. Hraje jen s~prvními dvěma, ostatní porovnává sekce~\ref{sec:kvalita}.
 
-Tabulka~\ref{tab:planovace} plánovače shrnuje. Posledním sloupcem je dostupnost v~knihovně \emph{unified-planning}~\cite{Micheli2025}, která poskytuje jednotné rozhraní v~Pythonu pro načtení PDDL, volání plánovačů a~validaci plánů; díky ní lze plánovač vyměnit bez zásahu do agenta.
+\begin{table}[ht]
+	\centering
+	\caption{Konfigurace ENHSP používané v~práci a~jejich role.}
+	\label{tab:enhsp-konfigurace}
+	\footnotesize
+	\begin{tabularx}{\textwidth}{@{} l l l l >{\raggedright\arraybackslash}X @{}}
+		\toprule
+		\textbf{Jméno} & \textbf{Přepínače} & \textbf{Heuristika} & \textbf{Prohledávání} & \textbf{Role} \\
+		\midrule
+		\texttt{sat-hadd} & \texttt{-h hadd -s gbfs} & $\hat h_{\mathrm{add}}$ & GBFS & agent, výchozí \\
+		\texttt{sat-hmrp} & \texttt{-h hmrp -s gbfs} & $h_{\mathrm{mrp}}$ & GBFS & agent, záloha po 10~s bez plánu \\
+		\texttt{sat-hradd} & \texttt{-h hradd -s gbfs} & $\hat h_{\mathrm{radd}}$ & GBFS & srovnání mimo hru \\
+		\texttt{wastar-hadd} & \texttt{-h hadd -s WAStar} & $\hat h_{\mathrm{add}}$ & WA$^{*}$\,$^{a}$ & srovnání mimo hru \\
+		\texttt{opt-hmax} & \texttt{-planner opt-hmax} & $\hat h_{\max}$ & $A^*$\,$^{b}$ & srovnání mimo hru \\
+		\texttt{opt-hrmax} & \texttt{-planner opt-hrmax} & $\hat h_{\mathrm{rmax}}$ & $A^*$\,$^{b}$ & srovnání mimo hru \\
+		\bottomrule
+	\end{tabularx}
+	\par\smallskip\raggedright\footnotesize
+	$^{a}$\,Váhu určuje přepínač \texttt{-wh}, který agent nezadává; ve zdrojovém kódu~\cite{ENHSPcode} je pak váha~1.\\
+	$^{b}$\,ENHSP je provádí stejným algoritmem jako WA$^*$ s~váhou~1 a~při shodě $f$ volí uzel s~větším $g$~\cite{ENHSPcode}. Optimalita je zaručena jen pro jednoduché numerické podmínky.
+\end{table}
+
+Agent spouští ENHSP jako samostatný proces, ne přes knihovnu unified-planning (sekce~\ref{sec:prostredi}). Z~výstupu čte plán a~dobu samotného plánování; nenajde-li ENHSP plán, zkouší agent slabší cíl nebo záložní konfiguraci (sekce~\ref{sec:vykonavani}).
+
+\section{Další numerické plánovače}
+\label{sec:planovace}
+
+Kromě ENHSP připadaly v~úvahu tři numerické plánovače. Tabulka~\ref{tab:planovace} je shrnuje spolu s~klasickým Fast Downward; poslední sloupec uvádí dostupnost v~knihovně \emph{unified-planning}~\cite{Micheli2025}, jednotném rozhraní v~Pythonu pro načtení PDDL, volání plánovačů a~validaci plánů.
+\begin{itemize}
+	\item \textbf{Metric-FF}~\cite{Hoffmann2003} přenáší heuristiku FF na čísla: v~relaxaci ignoruje efekty, které hodnotu vzhledem k~podmínkám zhoršují. Akce s~dobou trvání nepodporuje.
+	\item \textbf{LPG}~\cite{Gerevini2003,Gerevini2008} hledá plán lokálním prohledáváním v~prostoru částečných plánů a~nalezený plán dál zlepšuje vzhledem k~metrice. Je rychlý, ale nedeterministický.
+	\item \textbf{Numeric Fast Downward}~\cite{Aldinger2017} přidává do Fast Downward numerické proměnné a~intervalové heuristiky; je to výzkumný prototyp bez oficiálních distribucí.
+	\item \textbf{Fast Downward}~\cite{Helmert2006} čísla nepodporuje (kromě ceny akcí \texttt{total-cost}). Orava jej proto použil nad doménou bez surovin~\cite{Orava2025}; v~této práci plánuje klasickou srovnávací variantu agenta.
+\end{itemize}
 
 \begin{table}[ht]
 	\centering
 	\caption{Plánovače uvažované pro numerickou doménu.}
 	\label{tab:planovace}
+	\footnotesize
 	\begin{tabularx}{\textwidth}{@{} l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X l @{}}
 		\toprule
 		\textbf{Plánovač} & \textbf{Vyjadřovací síla} & \textbf{Prohledávání a~heuristiky} & \textbf{unified-planning} \\
 		\midrule
-		Metric-FF & PDDL~2.1 úr.~2, lineární výrazy & EHC, best-first; numerická heuristika FF & ne \\
+		ENHSP & obecné numerické plánování, PDDL+ & GBFS, $A^*$, WA$^*$; $\hat h_{\mathrm{add}}$, $\hat h_{\max}$, $h_{\mathrm{mrp}}$ a~další & ano \\
+		\addlinespace
+		Metric-FF & PDDL~2.1 úr.~2, lineární výrazy & hladové lokální prohledávání, záložní best-first; numerická FF & ne \\
 		\addlinespace
 		LPG & PDDL~2.1 úr.~2--3, metrika & lokální prohledávání, anytime & ano$^{*}$ \\
-		\addlinespace
-		ENHSP & obecné numerické plánování, PDDL+ & GBFS, $A^*$, WA$^*$; AIBR, $h_{\mathrm{add}}$, $h_{\max}$, $h_{\mathrm{mrp}}$, landmarky & ano \\
 		\addlinespace
 		Numeric FD & PDDL~2.1 úr.~2 & intervalové relaxace s~cenami akcí & ne \\
 		\addlinespace
@@ -183,86 +316,26 @@ Tabulka~\ref{tab:planovace} plánovače shrnuje. Posledním sloupcem je dostupno
 \section{Plánování v~dynamickém prostředí}
 \label{sec:dynamicke}
 
-Předpoklady klasického plánování ve hře neplatí: soupeř jedná současně s~agentem, část mapy je skrytá a~výsledky akcí se projeví až po čase. Plán je proto jen předpovědí, která platí, dokud se svět chová podle modelu. Řídicí jednotka musí plán \emph{monitorovat}, tedy porovnávat očekávané účinky akcí se skutečným stavem, a~při odchylce reagovat~\cite{Ghallab2004}.
+Když předpoklady klasického plánování neplatí, je plán jen předpovědí, která platí, dokud se svět chová podle modelu. Používají se tři techniky:
+\begin{itemize}
+	\item \textbf{Monitorování.} Řídicí jednotka porovnává očekávané účinky akcí se skutečným stavem a~při odchylce reaguje~\cite{Ghallab2004}.
+	\item \textbf{Oprava plánu, nebo přeplánování.} \emph{Oprava} (\emph{plan repair}) upraví jen porušenou část plánu, \emph{přeplánování} (\emph{replanning}) spočítá nový plán z~aktuálního stavu. Oprava dává stabilnější plány, přeplánování je jednodušší~\cite{Fox2006}. Otevřené zůstává, \emph{kdy} přeplánovat: příliš často znamená zahazovat rozpracované plány, příliš zřídka vykonávat plán, který už neplatí.
+	\item \textbf{Plánovací a~reaktivní vrstva.} Plánovač rozhoduje o~dlouhodobých krocích, reaktivní pravidla obsluhují situace, které nemohou čekat na další plán~\cite{Duarte2020}. Reaktivní vrstva musí zůstat úzká, jinak by agenta ve skutečnosti řídila pravidla.
+\end{itemize}
 
-Na odchylku lze reagovat dvěma způsoby. \emph{Oprava plánu} (\emph{plan repair}) zachová co nejvíce z~původního plánu a~upraví jen jeho porušenou část, \emph{přeplánování} (\emph{replanning}) vytvoří nový plán z~aktuálního stavu. Fox a~kol.~\cite{Fox2006} ukazují, že oprava dává stabilnější plány, tedy nové plány bližší původním, zatímco přeplánování je jednodušší a~nepotřebuje znát historii. Pro hru, ve které se stav mění rychle a~nový plán se dá spočítat v~řádu sekund, je přirozenou volbou přeplánování z~aktuálního stavu; otázkou zůstává, \emph{kdy} přeplánovat. Příliš časté přeplánování zahazuje rozpracované plány dřív, než přinesou výsledek, příliš vzácné nechává agenta vykonávat plán, který už neplatí.
+\section{Vyhodnocení na malém počtu her}
+\label{sec:statistika}
 
-Druhou společnou technikou je oddělení plánovací vrstvy od \emph{reaktivní} vrstvy. Plánovač rozhoduje o~dlouhodobých krocích, zatímco reaktivní pravidla obsluhují situace, které nemohou čekat na další plánovací cyklus, například obranu proti útoku~\cite{Duarte2020}. Takové hybridní architektury jsou v~RTS hrách běžné. Pro práci, jejímž předmětem je plánovač, je však důležité hranici mezi vrstvami držet úzkou a~měřit, kolik rozhodnutí kterou vrstvou prochází; jinak hrozí, že hru ve skutečnosti řídí pravidla a~plánovač jen přihlíží.
+Při sériích o~10 až 20~hrách je podíl výher hrubým odhadem, proto práce ke každému podílu uvádí interval spolehlivosti a~rozdíly testuje.
 
-\section{Herní mechaniky hry StarCraft~II}
-\label{sec:sc2}
+\paragraph{Wilsonův interval.} Pro $n$~her s~podílem výher $\hat p$ je 95\% Wilsonův interval spolehlivosti~\cite{Wilson1927}
+\[
+	\frac{\hat p + \frac{z^2}{2n} \pm z\sqrt{\frac{\hat p(1-\hat p)}{n} + \frac{z^2}{4n^2}}}{1 + \frac{z^2}{n}}, \qquad z = 1{,}96.
+\]
+Běžnější normální aproximace $\hat p \pm z\sqrt{\hat p(1-\hat p)/n}$ selhává u~podílů blízkých 0 nebo 1: pro 17~výher z~20 dává 69 až 101~\%, pro 20 z~20 interval nulové šířky. Wilsonův interval je 64 až 95~\%, resp. 84 až 100~\%.
 
-StarCraft~II~\cite{Starcraft2} je RTS hra pro dva a~více hráčů, v~níž každý hráč volí jednu ze tří ras (Terran, Zerg, Protoss). Hra končí, když jeden z~hráčů přijde o~všechny budovy. Tato sekce popisuje mechaniky rasy Terran, které ovlivňují makromanagement; vychází z~herní wiki~\cite{Starcraft2wiki} a~z~cen, které hra skutečně účtuje (v~práci jsou ověřeny testem, sekce~\ref{sec:domena}).
-
-\subsection{Suroviny a~populace}
-
-Hráč začíná s~jednou základnou, budovou \emph{Command Center} (dále CC), a~dvanácti dělníky. CC je jediná budova, ve které se trénují dělníci a~ke které dělníci vytěžené suroviny přinášejí; stojí vedle minerálních polí a~gejzírů. Postavit další CC u~jiného naleziště (\emph{expanze}) je jediný způsob, jak zvýšit příjem nad saturaci jedné základny, a~jakmile se naleziště vytěží, základna přestane přinášet příjem. Ztráta všech CC proto znamená konec ekonomiky.
-
-Hra má dvě suroviny. \emph{Minerály} těží dělníci (u~Terranů SCV) z~minerálních polí u~každé základny; těžba roste s~počtem dělníků zhruba lineárně do saturace dvou dělníků na pole, tedy šestnácti na základnu s~osmi poli, a~dál už prakticky ne. \emph{Vespénový plyn} lze těžit až po postavení budovy Refinery na gejzíru; u~základny bývají dva gejzíry a~na jednu Refinery připadají nejvýše tři dělníci. Suroviny se účtují v~okamžiku zadání příkazu, nikoli po jeho dokončení.
-
-Třetí veličinou je \emph{populace} (ve hře \emph{supply}), kapacita pro jednotky. Každá jednotka zabírá určitou část populace (Marine~1, Marauder~2, Siege Tank~3, SCV~1), kapacitu zvyšuje Command Center (o~15) a~Supply Depot (o~8) a~celkový populační limit je 200. Nemá-li hráč volnou kapacitu, nemůže trénovat žádné jednotky; takovému stavu se říká \emph{blokace populace} (\emph{supply block}).
-
-\subsection{Technologický strom a~výroba jednotek}
-
-Budovy Terranů se odemykají postupně. Supply Depot je předpokladem pro Barracks a~Barracks pro Factory, která navíc stojí vespénový plyn; Engineering Bay, kde se zkoumají vylepšení pěchoty, vyžaduje jen Command Center. Výrobní budovy (Barracks, Factory, Starport) lze rozšířit o~\emph{add-on}: Tech Lab odemyká pokročilé jednotky (Marauder v~Barracks, Siege Tank ve Factory) a~výzkumy (Stimpack), Reactor umožňuje vyrábět dvě základní jednotky současně. Budova nese nejvýše jeden add-on a~add-on potřebuje volné místo vedle ní.
-
-Výroba trvá: Marine se trénuje 18~herních sekund, Marauder 21 a~Siege Tank~32; stavby a~výzkumy trvají desítky sekund. Každá výrobní budova vyrábí jednu jednotku po druhé a~další příkazy řadí do fronty, jejíž obsah je zaplacen hned při zařazení. Výrobní kapacita je tak vedle surovin a~populace třetím omezením, které rozhoduje o~tom, jak rychle lze peníze přeměnit na armádu.
-
-Tabulka~\ref{tab:sc2-objekty} uvádí budovy a~jednotky rasy Terran, se kterými pracuje agent této práce, a~obrázek~\ref{fig:sc2-zakladna} je ukazuje ve hře. Ostatní budovy a~jednotky (například Starport a~letectvo) agent nepoužívá.
-
-\begin{table}[ht]
-	\centering
-	\caption[Budovy a~jednotky rasy Terran používané agentem.]{Budovy a~jednotky rasy Terran používané agentem: cena v~minerálech a~plynu, doba stavby nebo výroby v~herních sekundách a~populace (u~budov přírůstek populačního limitu)~\cite{Starcraft2wiki}.}
-	\label{tab:sc2-objekty}
-	\footnotesize
-	\begin{tabularx}{\textwidth}{@{} l r r r >{\raggedright\arraybackslash}X @{}}
-		\toprule
-		\textbf{Objekt} & \textbf{Cena} & \textbf{Doba} & \textbf{Pop.} & \textbf{Role a~předpoklad} \\
-		\midrule
-		Command Center (CC) & 400/0 & 71 & $+15$ & základna: trénuje dělníky, přijímá suroviny \\
-		Supply Depot & 100/0 & 21 & $+8$ & zvyšuje populační limit \\
-		Refinery & 75/0 & 21 & -- & na gejzíru; umožňuje těžit plyn \\
-		Barracks & 150/0 & 46 & -- & trénuje pěchotu; vyžaduje Supply Depot \\
-		Factory & 150/100 & 43 & -- & vyrábí vozidla; vyžaduje Barracks \\
-		Engineering Bay & 125/0 & 25 & -- & výzkum zbraní pěchoty \\
-		Tech Lab & 50/25 & 18 & -- & add-on Barracks nebo Factory: Marauder, Siege Tank, Stimpack \\
-		\addlinespace
-		SCV & 50/0 & 12 & 1 & dělník: těží a~staví \\
-		Marine & 50/0 & 18 & 1 & základní pěchota, střílí na zem i~vzduch \\
-		Marauder & 100/25 & 21 & 2 & těžká pěchota proti obrněným cílům; Tech Lab u~Barracks \\
-		Siege Tank & 150/125 & 32 & 3 & tank, v~obléhacím režimu dostřel 13; Tech Lab u~Factory \\
-		\addlinespace
-		Stimpack & 100/100 & 100 & -- & výzkum: dočasně rychlejší pěchota; Tech Lab u~Barracks \\
-		Zbraně pěchoty 1 & 100/100 & 114 & -- & výzkum: $+1$ k~poškození pěchoty; Engineering Bay \\
-		\bottomrule
-	\end{tabularx}
-\end{table}
-
-\begin{figure}[ht]
-	\centering
-	\begin{subfigure}[t]{0.49\textwidth}
-		\includegraphics[width=\textwidth]{sc2_base_early}
-		\caption{1:40 -- CC uprostřed, dělníci (SCV) na minerálech vpravo, dva Supply Depoty a~dvě Barracks ve stavbě.}
-	\end{subfigure}\hfill
-	\begin{subfigure}[t]{0.49\textwidth}
-		\includegraphics[width=\textwidth]{sc2_base_production}
-		\caption{5:30 -- Factory s~Tech Labem (uprostřed), vlevo Supply Depot, dole CC.}
-	\end{subfigure}
-	\par\medskip
-	\begin{subfigure}[t]{0.49\textwidth}
-		\includegraphics[width=\textwidth]{sc2_expansion}
-		\caption{8:00 -- CC se saturovanou těžbou (17/16 dělníků), Refinery na gejzírech, Supply Depoty.}
-	\end{subfigure}\hfill
-	\begin{subfigure}[t]{0.49\textwidth}
-		\includegraphics[width=\textwidth]{sc2_base_late}
-		\caption{11:35 -- hlavní základna: řady Barracks s~Tech Laby, Supply Depoty, Refinery vpravo.}
-	\end{subfigure}
-	\caption[Základna agenta ve hře.]{Základna agenta v~průběhu jedné hry proti Medium (záznam hry~1 série \serie{E5_v12_numeric_Medium}, herní čas v~minutách).}
-	\label{fig:sc2-zakladna}
-\end{figure}
-
-\subsection{Rozhraní hry a~vestavěná umělá inteligence}
-
-Hra poskytuje rozhraní pro programové ovládání, nad kterým existují knihovny pro více jazyků; tato práce, stejně jako~\cite{Orava2025}, používá knihovnu \emph{python-sc2} ve variantě \emph{burnysc2}~\cite{BurnySc2}. Agent je v~ní třída odvozená od \texttt{BotAI}, jejíž metoda \texttt{on\_step} se volá v~každém kroku hry a~má přístup k~úplnému pozorování (vlastní jednotky a~budovy, suroviny, viditelní nepřátelé). Hra může běžet v~reálném čase, nebo v~krokovém režimu (\texttt{realtime=False}), ve kterém herní čas pokračuje teprve tehdy, když agent dokončí svůj tah. Na nejrychlejším herním tempu odpovídá jedna herní sekunda 22,4 herním krokům (\emph{game loops}); všechny časy v~této práci jsou herní sekundy.
-
-Soupeřem v~experimentech je vestavěná umělá inteligence hry, skriptovaný agent s~úrovněmi obtížnosti VeryEasy, Easy, Medium, MediumHard, Hard, Harder, VeryHard a~třemi podvádějícími úrovněmi (CheatVision, CheatMoney, CheatInsane), které vidí celou mapu nebo dostávají suroviny navíc. Nižší úrovně útočí v~předem daných vlnách bez taktického řízení jednotek, vyšší úrovně hrají ekonomicky efektivněji a~řídí jednotky v~boji~\cite{Orava2025}. Vestavěná umělá inteligence je pro výzkum makromanagementu vhodným soupeřem: je součástí hry, mezi hrami se neučí ani nemění a~nabízí odstupňovanou sílu, takže výsledky různých prací jsou vůči ní srovnatelné.
+\paragraph{Fisherův exaktní test.} Dvě série se srovnávají tabulkou $2 \times 2$: $a$~výher a~$b$~nevýher v~první sérii, $c$~výher a~$d$~nevýher ve druhé, celkem $n$~her; remíza se počítá jako nevýhra. Za nulové hypotézy, že obě varianty vyhrávají se stejnou pravděpodobností, a~při pevných součtech řádků a~sloupců má tabulka pravděpodobnost danou hypergeometrickým rozdělením~\cite{Fisher1922}
+\[
+	P(a, b, c, d) = \frac{\binom{a+b}{a}\binom{c+d}{c}}{\binom{n}{a+c}}.
+\]
+Oboustranná $p$-hodnota je součet pravděpodobností všech tabulek se stejnými součty, které nejsou pravděpodobnější než pozorovaná. Malé série mají malou sílu: 9 výher z~10 proti 6 z~10 dává $p = 0{,}30$. Nevýznamný výsledek tedy neprokazuje, že rozdíl neexistuje.

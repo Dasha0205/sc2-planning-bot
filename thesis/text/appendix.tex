@@ -6,7 +6,7 @@
 \chapter{Ukázkový plán etapy~0 a~jeho provedení}
 \label{app:plan}
 
-Příloha ukazuje první plán jedné hry a~jeho provedení: hru~1 série \serie{E5_v12_numeric_Medium} (soupeř Medium, semínko 5\,220\,000). Všechny údaje pocházejí z~výsledkového souboru hry \nolinkurl{Medium_1.json}.
+Příloha ukazuje první plán jedné hry a~jeho provedení: první hru hlavní série proti Medium. Všechny údaje pocházejí z~výsledkového souboru hry \nolinkurl{Medium_1.json}.
 
 \paragraph{Problém.} Na začátku hry zapíše generátor problému stav v~tabulce~\ref{tab:priklad-stav}; ostatní fluenty jsou nulové. Rychlost plynu je~1, ač agent nemá Refinery (sekce~\ref{sec:prostredi}). Cílem etapy~0 je
 \begin{center}
@@ -72,3 +72,33 @@ V~modelu odpovídá plán 90~herním sekundám (18 čekání po 5~s). Plán obsa
 \end{table}
 
 Z~průběhu jsou vidět tři vlastnosti vykonávání. Za prvé, čekání končí podle podmínky dokončení, ne podle hodin: většina trvala 4 až 9~s, druhé ale 22~s, protože reaktivní vrstva v~17.~sekundě utratila 100~minerálů za nouzový depot a~banka musela vzrůst o~\texttt{mining-rate} proti stavu při zadání. Za druhé, stavba je hotová, jakmile ji hra eviduje jako zadanou, takže akce staveb trvají zlomky sekundy, ale budova sama se staví dál. Za třetí, první \texttt{train\_marine} čekal 12~s, než se dostavěla první Barracks: doba stavby v~modelu není (sekce~\ref{sec:cas}). Proto plán, který v~modelu trvá 90~s, trval ve hře 143~s. Po splnění cíle agent hned naplánoval etapu~1.
+
+\chapter{Moduly agenta a~experimentální infrastruktury}
+\label{app:moduly}
+
+Tabulka~\ref{tab:moduly} shrnuje moduly zdrojového kódu na přiloženém médiu a~jejich odpovědnosti (kapitola~\ref{chap:implementace}).
+\begin{table}[ht]
+	\centering
+	\caption{Moduly agenta a~experimentální infrastruktury.}
+	\label{tab:moduly}
+	\footnotesize
+	\begin{tabularx}{\textwidth}{@{} l >{\raggedright\arraybackslash}X @{}}
+		\toprule
+		\textbf{Modul} & \textbf{Odpovědnost} \\
+		\midrule
+		\texttt{run.py} & vstupní bod: konfigurace hry z~příkazové řádky, spuštění hry, uložení výsledku \\
+		\texttt{bot/planning\_bot.py} & třída \texttt{PlanningBot}: etapy, cíle, plánování, vykonávání a~podmínky dokončení, reaktivní vrstva \\
+		\texttt{bot/executor.py} & převod akce PDDL na příkaz rozhraní hry, důvod odmítnutí \\
+		\texttt{bot/placement.py} & umístění budov u~hlavní základny \\
+		\texttt{bot/combat.py} & provedení útoku a~obrany \\
+		\texttt{planning/dynamic\_problem.py} & stav hry $\to$ problém PDDL, rychlosti těžby, hodnota armády, práh útoku \\
+		\texttt{planning/classical\_problem.py} & stav hry $\to$ problém klasické domény \\
+		\texttt{planning/planner.py} & spuštění ENHSP, resp.\ Fast Downward přes unified-planning, časový limit, konfigurace ENHSP \\
+		\texttt{planning/plan\_order.py} & přeuspořádání zbytku plánu, pokud je podle simulátoru stále platný \\
+		\texttt{planning/*.pddl} & všechny verze numerické domény, klasická doména a~varianta v~PDDL+ \\
+		\texttt{utils/metrics.py} & záznam událostí a~snímků hry \\
+		\texttt{experiments/} & dávkové spouštění a~noční fronta sérií, agregace, grafy, srovnání plánovačů mimo hru, Oravův agent v~téže infrastruktuře \\
+		\texttt{tests/} & testy bez hry, simulovaný stav hry, pevné problémy \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
