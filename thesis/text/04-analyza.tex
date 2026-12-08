@@ -98,7 +98,7 @@ Přechod na čísla ukázal, že zařazení čísel do domény je nutnou, nikoli
 \begin{itemize}
 	\item \textbf{Vykonávání model nedodržovalo.} V~raných verzích se akce čekání považovala za hotovou v~okamžiku zadání, takže plánovač počítal se surovinami, které agent ještě neměl. Skutečné načasování tak dál určovala herní smyčka.
 	\item \textbf{Model neodpovídal hře.} Rychlost těžby byla pevná konstanta nezávislá na počtu dělníků.
-	\item \textbf{Agent nepoznal nevykonatelnou akci.} První zaznamenaná hra numerické verze skončila proti VeryEasy porážkou v~čase 1\,150~s s~nulovou armádou a~7\,470~minerály v~bance. Plán požadoval Tech Lab u~Barracks, který ve hře nešel postavit, protože umístění budov nenechalo místo pro add-on. Agent zůstal stát za touto jedinou akcí: 18~akcí bylo označeno jako nevykonatelné a~6~vynecháno. Po zavedení modulu pro umísťování (sekce~\ref{sec:preklad}) se Tech Lab v~další hře postavil napoprvé.
+	\item \textbf{Agent nepoznal nevykonatelnou akci.} První zaznamenaná hra numerické verze skončila proti VeryEasy porážkou v~čase 1\,150~s s~nulovou armádou a~7\,470~minerály v~bance. Plán požadoval Tech Lab u~Barracks, který ve hře nešel postavit, protože umístění budov nenechalo místo pro add-on. Agent zůstal stát za touto jedinou akcí: 18~akcí bylo označeno jako nevykonatelné a~6~vynecháno. Po zavedení modulu pro umísťování (sekce~\ref{sec:struktura}) se Tech Lab v~další hře postavil napoprvé.
 \end{itemize}
 Plán tedy nestačí mít správný v~modelu: model musí odpovídat tomu, co hra skutečně dělá, vykonávání musí model \emph{dodržovat} a~agent musí poznat, že akci nelze provést, a~zotavit se přeplánováním. Z~toho vycházejí požadavky P3 a~P4.
 
