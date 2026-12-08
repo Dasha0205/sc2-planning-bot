@@ -73,6 +73,82 @@ V~modelu odpovídá plán 90~herním sekundám (18 čekání po 5~s). Plán obsa
 
 Z~průběhu jsou vidět tři vlastnosti vykonávání. Za prvé, čekání končí podle podmínky dokončení, ne podle hodin: většina trvala 4 až 9~s, druhé ale 22~s, protože reaktivní vrstva v~17.~sekundě utratila 100~minerálů za nouzový depot a~banka musela vzrůst o~\texttt{mining-rate} proti stavu při zadání. Za druhé, stavba je hotová, jakmile ji hra eviduje jako zadanou, takže akce staveb trvají zlomky sekundy, ale budova sama se staví dál. Za třetí, první \texttt{train\_marine} čekal 12~s, než se dostavěla první Barracks: doba stavby v~modelu není (sekce~\ref{sec:cas}). Proto plán, který v~modelu trvá 90~s, trval ve hře 143~s. Po splnění cíle agent hned naplánoval etapu~1.
 
+\chapter{Konstanty modelu a~agenta}
+\label{app:konstanty}
+
+Tabulky~\ref{tab:konstanty} a~\ref{tab:konstanty-vykonavani} uvádějí všechny číselné konstanty domény v12 a~agenta. Sloupec \emph{Původ} rozlišuje pravidla hry~(H), hodnoty změřené ve hrách~(M) a~hodnoty návrhu ověřené sérií her~(N), jak je popisuje sekce~\ref{sec:konstanty}.
+
+% Dlouhé tabulky konstant: xltabular (tabularx + longtable), aby se mohly zalomit na další stranu.
+\begingroup
+	\footnotesize
+	\let\ctuunderscore\_\renewcommand{\_}{\ctuunderscore\allowbreak}% dlouhá jména konstant se lámou za podtržítkem
+	\begin{xltabular}{\textwidth}{@{} >{\raggedright\arraybackslash}p{3.3cm} r c >{\raggedright\arraybackslash}X @{}}
+		\caption[Konstanty modelu a~agenta.]{Konstanty modelu a~agenta: H~=~pravidlo hry, M~=~změřeno, N~=~návrh ověřený sérií her. Jména v~prvním sloupci odpovídají kódu (\texttt{dynamic\_problem.py}, \texttt{planning\_bot.py}, \texttt{executor.py}, \texttt{combat.py}, \texttt{planner.py}) nebo doméně v12.}
+		\label{tab:konstanty} \\
+		\toprule
+		\textbf{Konstanta} & \textbf{Hodnota} & \textbf{Původ} & \textbf{Zdůvodnění} \\
+		\midrule
+		\endfirsthead
+		\caption[]{Konstanty modelu a~agenta (pokračování).} \\
+		\toprule
+		\textbf{Konstanta} & \textbf{Hodnota} & \textbf{Původ} & \textbf{Zdůvodnění} \\
+		\midrule
+		\endhead
+		\midrule
+		\multicolumn{4}{r@{}}{\textit{pokračování na další straně}} \\
+		\endfoot
+		\bottomrule
+		\endlastfoot
+		\multicolumn{4}{@{}l}{\textit{Model ekonomiky}} \\*
+		\texttt{WAIT\_SECONDS} & 5~s & N & délka jednoho čekání; jemnější než doba výroby jednotek (18--32~s) a~staveb (21--71~s), hrubší krok by prodlužoval čekání nad potřebu, jemnější plány (již nyní 30--60~\% akcí jsou čekání) \\
+		\texttt{MINERALS\_PER\_SCV\_PER\_SEC} & 0,93 & H/M & ustálená těžba jednoho dělníka (5~minerálů za cestu tam a~zpět); ve hrách odpovídá rychlosti, za jakou čekání skutečně skončí \\
+		\texttt{VESPENE\_PER\_SCV\_PER\_SEC} & 0,84 & M & kalibrováno ve hrách na doménách v5 a~v6: s~původní hodnotou 0,63 končilo pětisekundové čekání na plyn za 3,75~s \\
+		\texttt{MAX\_MINERAL\_HARVESTERS\_PER\_BASE} & 16 & H & dva dělníci na každé z~osmi minerálních polí; další dělník těžbu prakticky nezvýší \\
+		\texttt{expand}: \texttt{mining-rate} $+40$ & 40 & N & odhad přírůstku za jedno čekání po expanzi (asi 8~dělníků $\times$ 0,93 $\times$ 5~s); po dokončení základny se rychlost při dalším plánování načte ze skutečného počtu dělníků \\
+		\texttt{build\_refinery}: \texttt{gas-rate} $+25$ & 25 & N & hrubý odhad z~verze~1; skutečná Refinery se třemi dělníky dá $3 \times 0{,}84 \times 5 \approx 13$, model tedy přínos Refinery přeceňuje až do příštího plánování \\
+		\texttt{BUILD\_SECONDS} & 18/21/32~s & H & doba výroby Marine, Marauder a~Siege Tank; čerpá se z~\texttt{rax-time}, \texttt{techlab-time} a~\texttt{factory-time} \\
+		\addlinespace
+		\multicolumn{4}{@{}l}{\textit{Limity domény (ořez stavového prostoru)}} \\*
+		\texttt{supply-cap} $\le 192$ & 192 & H/N & poslední depot zvedne limit na 200, maximum hry \\
+		volná populace $< 16$ & 16 & N & depot se staví nejvýše dva depoty dopředu, ne do zásoby; zavedeno ve verzi~3 spolu s~ostatními limity (sekce~\ref{sec:vyvoj}) \\
+		Barracks $< 4 \cdot$CC & 4 & N & se třemi na základnu plánům chybělo za co utratit banku \\
+		Factory $<$ CC, EBay $< 1$, CC $< 3$ & 1, 1, 3 & N & limity verze~2 (sekce~\ref{sec:vyvoj}): jediný výzkum zbraní potřebuje jen jednu EBay; tři základny odpovídají limitu 66~dělníků; série neukázaly, že by limity Factory omezovaly hru \\
+	\end{xltabular}
+
+	\begin{xltabular}{\textwidth}{@{} >{\raggedright\arraybackslash}p{3.3cm} r c >{\raggedright\arraybackslash}X @{}}
+		\caption[Konstanty etapových cílů a~vykonávání.]{Konstanty etapových cílů, útoku a~vykonávání; značení jako v~tabulce~\ref{tab:konstanty}.}
+		\label{tab:konstanty-vykonavani} \\
+		\toprule
+		\textbf{Konstanta} & \textbf{Hodnota} & \textbf{Původ} & \textbf{Zdůvodnění} \\
+		\midrule
+		\endfirsthead
+		\caption[]{Konstanty etapových cílů, útoku a~vykonávání (pokračování).} \\
+		\toprule
+		\textbf{Konstanta} & \textbf{Hodnota} & \textbf{Původ} & \textbf{Zdůvodnění} \\
+		\midrule
+		\endhead
+		\midrule
+		\multicolumn{4}{r@{}}{\textit{pokračování na další straně}} \\
+		\endfoot
+		\bottomrule
+		\endlastfoot
+		\multicolumn{4}{@{}l}{\textit{Etapové cíle a~útok}} \\*
+		\texttt{ATTACK\_THRESHOLD} & 30 & N & hodnota armády pro útok (Marine~1, Marauder~2, Siege Tank~3 podle populace); s~prahem 20 útočily malé armády po částech a~každá přišla o~polovinu, s~prahem 30 agent proti Medium přestal prohrávat \\
+		\texttt{BANK\_FLOOR} & 400 & N & strop banky na konci plánu; odpovídá ceně nejdražší akce (CC), takže plán utratí vše, co utratit lze \\
+		\texttt{SPEND\_PER\_PLAN} & 1\,500 & N & záložní slabší strop pro stavy, kde přísný plán nenajde; s~ním jako jediným zůstával v~bance příjem jednoho cyklu plánování \\
+		\texttt{MAXED\_SUPPLY} & 190 & N & nad touto populací se do limitu 200 vejde jen málo jednotek a~banku nelze utratit; strop banky proto odpadá \\
+		\addlinespace
+		\multicolumn{4}{@{}l}{\textit{Vykonávání}} \\*
+		\texttt{PLAN\_TIMEOUT\_SECONDS} & 10~s & N & horní mez jednoho volání; 95.~percentil je 1,4~s, limit tedy zasáhne jen stavy, které hladová konfigurace neřeší (pak záložní konfigurace) \\
+		\texttt{ACTION\_TIMEOUT}, \texttt{ISSUE\_TIMEOUT} & 30~s & N & zadaná akce, která se nedokončí, a~akce, kterou nelze zadat, se po 30~s uvolní; bez limitu agent stál od 462.~sekundy do konce hry \\
+		\texttt{CONSTRUCTION\_WAIT\_SECONDS} & 120~s & N & akce čekající na rozestavěnou budovu; delší než nejdelší stavba (CC 71~s) s~cestou dělníka \\
+		\texttt{MAX\_FORCED\_REPLANS} & 3 & N & po třech přeplánováních bez postupu se akce vynechá, po šesti se opustí etapa \\
+		\texttt{QUEUE\_LIMIT} & 2 & N & jednotky ve frontě jedné budovy; fronta platí předem, takže banka sleduje plán, ale peníze nezamrznou ve dlouhé frontě \\
+		\texttt{MAX\_SCVS} & 66 & H/N & saturace tří základen se dvěma Refinery: $3 \times 16 + 6 \times 3$ \\
+		\texttt{DEFENCE\_RADIUS} & 35 & N & okruh kolem každé CC, ve kterém nepřítel spustí obranu; brání jen jednotky v~tomto okruhu, takže útočná vlna na druhé straně mapy se nevolá zpět \\
+	\end{xltabular}
+\endgroup
+
 \chapter{Moduly agenta a~experimentální infrastruktury}
 \label{app:moduly}
 

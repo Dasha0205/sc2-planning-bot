@@ -13,14 +13,14 @@
 	% columns: planning | problem and verification | planner and reactive layer
 	\node[box] (bot) {\texttt{PlanningBot}\\ etapy, \texttt{on\_step}};
 	\node[box, right=of bot] (problem) {\texttt{dynamic\_problem}\\ stav hry $\to$ PDDL};
-	\node[box, right=of problem] (planner) {\texttt{planner}\\ unified-planning};
+	\node[box, right=of problem] (planner) {\texttt{planner}\\ volání a~ověření plánu};
 
 	\node[box, below=of bot] (exec) {\texttt{executor}\\ akce $\to$ příkaz hry};
 	\node[box, below=of problem] (gate) {podmínky dokončení\\ vůči baseline};
-	\node[ext, below=of planner] (enhsp) {ENHSP (JVM)\\ doména \texttt{v9}};
+	\node[ext, below=of planner] (enhsp) {ENHSP (JVM)\\ doména \texttt{v12}};
 
 	\node[box, below=of exec] (combat) {\texttt{combat}, \texttt{placement}\\ útok, obrana, umístění};
-	\node[box, below=of gate] (reactive) {reaktivní vrstva\\ supply, obrana, dělníci};
+	\node[box, below=of gate] (reactive) {reaktivní vrstva\\ populace, obrana, dělníci};
 	\node[box, below=of enhsp] (metrics) {\texttt{metrics}\\ události, snímky};
 
 	\node[ext, below=9mm of reactive, minimum width=104mm] (sc2) {StarCraft~II (burnysc2)};

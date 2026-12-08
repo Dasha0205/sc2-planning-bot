@@ -95,6 +95,8 @@
 %%%%%%%%%%%%%%%%%%%%%%
 \usepackage[style=iso-numeric,backend=biber]{biblatex}
 \addbibresource{text/bib-database.bib}
+% třída načítá csquotes až při \begin{document}, takže se styl nepřepne podle jazyka: české uvozovky „…“ a ‚…‘
+\AtBeginDocument{\setquotestyle{czech}}
 
 \usepackage{dirtree}
 \usepackage{lipsum,tikz}
