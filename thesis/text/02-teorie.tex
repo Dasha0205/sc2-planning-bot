@@ -326,16 +326,16 @@ Když předpoklady klasického plánování neplatí, je plán jen předpovědí
 \section{Vyhodnocení na malém počtu her}
 \label{sec:statistika}
 
-Při sériích o~10 až 20~hrách je podíl výher hrubým odhadem, proto práce ke každému podílu uvádí interval spolehlivosti a~rozdíly testuje.
+Při sériích o~10 až 20~hrách je podíl výher hrubým odhadem, proto práce v~grafu úspěšnosti uvádí interval spolehlivosti a~rozdíl numerické a~klasické varianty testuje.
 
 \paragraph{Wilsonův interval.} Pro $n$~her s~podílem výher $\hat p$ je 95\% Wilsonův interval spolehlivosti~\cite{Wilson1927}
 \[
 	\frac{\hat p + \frac{z^2}{2n} \pm z\sqrt{\frac{\hat p(1-\hat p)}{n} + \frac{z^2}{4n^2}}}{1 + \frac{z^2}{n}}, \qquad z = 1{,}96.
 \]
-Běžnější normální aproximace $\hat p \pm z\sqrt{\hat p(1-\hat p)/n}$ selhává u~podílů blízkých 0 nebo 1: pro 17~výher z~20 dává 69 až 101~\%, pro 20 z~20 interval nulové šířky. Wilsonův interval je 64 až 95~\%, resp. 84 až 100~\%.
+Běžnější normální aproximace $\hat p \pm z\sqrt{\hat p(1-\hat p)/n}$ selhává u~podílů blízkých 0 nebo 1: pro 20~výher z~20 dává interval nulové šířky, kdežto Wilsonův interval je 84 až 100~\%.
 
 \paragraph{Fisherův exaktní test.} Dvě série se srovnávají tabulkou $2 \times 2$: $a$~výher a~$b$~nevýher v~první sérii, $c$~výher a~$d$~nevýher ve druhé, celkem $n$~her; remíza se počítá jako nevýhra. Za nulové hypotézy, že obě varianty vyhrávají se stejnou pravděpodobností, a~při pevných součtech řádků a~sloupců má tabulka pravděpodobnost danou hypergeometrickým rozdělením~\cite{Fisher1922}
 \[
 	P(a, b, c, d) = \frac{\binom{a+b}{a}\binom{c+d}{c}}{\binom{n}{a+c}}.
 \]
-Oboustranná $p$-hodnota je součet pravděpodobností všech tabulek se stejnými součty, které nejsou pravděpodobnější než pozorovaná. Malé série mají malou sílu: 9 výher z~10 proti 6 z~10 dává $p = 0{,}30$. Nevýznamný výsledek tedy neprokazuje, že rozdíl neexistuje.
+Oboustranná $p$-hodnota je součet pravděpodobností všech tabulek se stejnými součty, které nejsou pravděpodobnější než pozorovaná.

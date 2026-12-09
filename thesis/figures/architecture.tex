@@ -42,5 +42,6 @@
 
 	% observation
 	\draw[obs] (sc2.north -| metrics) -- node[lbl, right=1pt] {stav} (metrics);
-	\draw[obs] (sc2.west) -- ++(-5mm,0) |- node[lbl, pos=0.25, left=1pt] {stav hry} (bot.west);
+	% -7 mm: sc2.west lies 10 mm left of the column centre, so the line runs 2 mm clear of the boxes' left edges
+	\draw[obs] (sc2.west) -- ++(-7mm,0) |- node[lbl, pos=0.25, left=1pt] {stav hry} (bot.west);
 \end{tikzpicture}
