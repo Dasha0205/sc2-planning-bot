@@ -1,7 +1,8 @@
 """
 Thesis figures from series of games, as PDF into thesis/figures/: win rate by
 difficulty, solve_time by stage, army value over time, plan length in the model
-against its time in the game, given --timeline one game's course, and, given two or more
+against its time in the game, given --timeline one game's course and its first plan in
+the model against the game, and, given two or more
 approaches (--compare), their win rates side by side; given --share, the unspent
 share of collected resources U(t) of each approach over time; given --economy, the
 resources collected and the Command Centers of each approach over time.
@@ -16,6 +17,8 @@ Games are read with aggregate.load_games, so figures and summary.md agree.
 """
 
 import argparse
+import ast
+import re
 import statistics
 import sys
 from pathlib import Path
@@ -293,6 +296,85 @@ def game_timeline(game):
     return fig
 
 
+ACTION_MARKERS = {"build_supply_depot": ("s", "Supply Depot"), "build_barracks": ("^", "Barracks"),
+                  "build_refinery": ("D", "Refinery"), "train_marine": ("o", "Marine")}
+
+
+def _mineral_costs(domain):
+    """{action: minerals it costs}, read from the domain's (decrease (minerals) N) effects."""
+    costs = {}
+    for block in (REPO_ROOT / domain).read_text(encoding="utf-8").split("(:action")[1:]:
+        cost = re.search(r"\(decrease \(minerals\) (\d+)\)", block)
+        costs[block.split()[0]] = int(cost.group(1)) if cost else 0
+    return costs
+
+
+def model_vs_game(game):
+    """
+    The first plan of one game: above, the bank the plan expects (each wait adds mining-rate,
+    each action pays its price) against the bank in the game; below, when each action other
+    than a wait falls due in the model and when the game issued it.
+    """
+    first, *rest = game.plans
+    end = rest[0]["game_time"] if rest else game.end.get("game_time")
+    plan = ast.literal_eval(first["detail"].split("plan=", 1)[1])
+    costs = _mineral_costs(game.config["domain"])
+    rate = first["state"]["mining-rate"]
+    clock, bank = 0, first["state"]["minerals"]
+    model_t, model_bank, due = [0], [bank], []
+    for action in plan:
+        if action.startswith("wait_for"):
+            clock += WAIT_SECONDS
+            bank += rate
+        else:
+            bank -= costs[action]
+            due.append((action, clock))
+        model_t.append(clock)
+        model_bank.append(bank)
+    issued = [(e["detail"], e["game_time"]) for e in game.of_kind("plan_issued")
+              if first["game_time"] <= e["game_time"] < end and not e["detail"].startswith("wait_for")]
+
+    fig, (top, strip) = plt.subplots(2, 1, sharex=True, figsize=(5.5, 4.2),
+                                     gridspec_kw={"height_ratios": [3, 1.2]})
+    top.step(model_t, model_bank, where="post", color="tab:blue", label="banka v modelu (plán)")
+    shots = [s for s in game.snapshots if s["game_time"] <= end]
+    top.plot([s["game_time"] for s in shots], [s["minerals"] for s in shots], color="tab:orange",
+             marker=".", label="banka ve hře")
+    top.set_ylabel("Minerály v bance")
+    top.set_ylim(bottom=0)
+    _legend_above(top)
+
+    # The k-th issue of an action answers its k-th occurrence in the plan.
+    queues = {}
+    for action, t in issued:
+        queues.setdefault(action, []).append(t)
+    shown = set()
+    for action, t_model in due:
+        t_game = queues.get(action, []).pop(0) if queues.get(action) else None
+        marker, name = ACTION_MARKERS.get(action, ("x", action))
+        strip.plot([t_model], [1], marker, color="tab:blue", markersize=5,
+                   label=None if name in shown else name)
+        shown.add(name)
+        if t_game is not None:
+            strip.plot([t_game], [0], marker, color="tab:orange", markersize=5)
+            strip.plot([t_model, t_game], [1, 0], color="grey", linewidth=0.6, alpha=0.6)
+    for i, e in enumerate(e for e in game.of_kind("reactive_override")
+                          if first["game_time"] <= e["game_time"] < end):
+        strip.plot([e["game_time"]], [0], "x", color="black", markersize=6,
+                   label="nouzový depot (reaktivní vrstva)" if i == 0 else None)
+    strip.set_yticks([0, 1], ["hra", "model"])
+    strip.set_ylim(-0.5, 1.5)
+    strip.spines["left"].set_visible(False)
+    strip.tick_params(axis="y", length=0)
+    strip.set_xlabel("Herní čas [s]")
+    strip.set_xlim(0, end)
+    strip.legend(loc="upper center", bbox_to_anchor=(0.5, -0.55), ncol=3, frameon=False,
+                 markerscale=1, handlelength=1)
+    top.tick_params(labelbottom=True)   # sharex hides them otherwise
+    fig.tight_layout()
+    return fig
+
+
 def _legend_above(ax):
     ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=2, frameon=False)
 
@@ -323,7 +405,9 @@ def make_figures(paths, compare=None, out=FIGURES, share=None, timeline=None, ec
             save(plan_duration(games), out, "plan_duration"),
         ]
         if timeline:
-            written.append(save(game_timeline(load_games([timeline])[0]), out, "game_timeline"))
+            example = load_games([timeline])[0]
+            written.append(save(game_timeline(example), out, "game_timeline"))
+            written.append(save(model_vs_game(example), out, "model_vs_game"))
         if compare and len(compare) >= 2:
             written.append(save(compare_approaches(_approaches(compare)), out, "classical_vs_numeric"))
         else:

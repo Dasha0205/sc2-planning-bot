@@ -46,7 +46,32 @@ kde
 	\item $E$ je množina událostí, které přicházejí z~prostředí,
 	\item $\gamma\colon S \times A \times E \to 2^{S}$ je přechodová funkce.
 \end{itemize}
-\emph{Plánovač} z~popisu systému a~cíle vytvoří plán, \emph{řídicí jednotka} jej vykonává a~sleduje skutečný stav a~\emph{systém} se mění podle akcí i~událostí. Kde se model a~skutečnost rozejdou, je nutné přeplánovat (sekce~\ref{sec:dynamicke}).
+\emph{Plánovač} z~popisu systému a~cíle vytvoří plán, \emph{řídicí jednotka} jej vykonává a~sleduje skutečný stav a~\emph{systém} se mění podle akcí i~událostí (obrázek~\ref{fig:koncept}). Kde se model a~skutečnost rozejdou, je nutné přeplánovat (sekce~\ref{sec:dynamicke}).
+
+\begin{figure}[ht]
+	\centering
+	\begin{tikzpicture}[
+			node distance=6mm and 11mm,
+			box/.style={draw, rounded corners=2pt, align=center, font=\scriptsize, minimum width=22mm, minimum height=10mm, inner sep=3pt},
+			file/.style={box, fill=black!8, minimum width=18mm},
+			flow/.style={-{Stealth[length=1.6mm]}, semithick},
+			lbl/.style={font=\scriptsize, align=center},
+		]
+		\node[file] (input) {popis $\Sigma$,\\ $s_0$, cíl $g$};
+		\node[box, right=of input] (planner) {plánovač};
+		\node[box, right=of planner] (control) {řídicí\\ jednotka};
+		\node[box, right=of control] (system) {systém $\Sigma$};
+		\node[lbl, below=7mm of system] (events) {události $E$};
+		\draw[flow] (input) -- (planner);
+		\draw[flow] (planner) -- node[lbl, above] {plán} (control);
+		\draw[flow] (control) -- node[lbl, above] {akce} (system);
+		\draw[flow] (events) -- (system);
+		\draw[flow] (system.south west) to[out=-150, in=-30] node[lbl, below] {pozorování} (control.south east);
+		\draw[flow, dashed] (control.north west) to[out=150, in=30] node[lbl, above] {stav vykonávání} (planner.north east);
+	\end{tikzpicture}
+	\caption[Koncepční model plánování.]{Koncepční model plánování podle~\cite{Ghallab2004}. Čárkovaně zpětná vazba, kterou využívá přeplánování. V~agentovi této práci je plánovačem ENHSP, řídicí jednotkou vykonávací vrstva a~systémem hra (obrázek~\ref{fig:architektura}).}
+	\label{fig:koncept}
+\end{figure}
 
 \paragraph{Předpoklady klasického plánování.}
 \begin{itemize}

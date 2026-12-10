@@ -23,7 +23,14 @@ Ekonomiku určují tři veličiny:
 	\item \textbf{Vespénový plyn} lze těžit až po postavení budovy Refinery na gejzíru. U~základny jsou obvykle dva gejzíry, na jednu Refinery připadají nejvýše tři dělníci.
 	\item \textbf{Populace} (ve hře \emph{supply}) je kapacita pro jednotky. SCV a~Marine zabírají~1, Marauder~2, Siege Tank~3. Kapacitu zvyšuje CC o~15 a~Supply Depot o~8, nejvýše na 200. Bez volné kapacity nelze trénovat žádné jednotky; tomu se říká \emph{blokace populace} (\emph{supply block}).
 \end{itemize}
-Suroviny se platí v~okamžiku zadání příkazu, ne po jeho dokončení.
+Suroviny se platí v~okamžiku zadání příkazu, ne po jeho dokončení. Všechny tři veličiny vidí hráč v~panelu v~pravém horním rohu obrazovky (obrázek~\ref{fig:sc2-panel}).
+
+\begin{figure}[ht]
+	\centering
+	\includegraphics[width=0.5\textwidth]{sc2_resources}
+	\caption[Panel surovin ve hře.]{Panel surovin agenta v~11:30 první hry hlavní série proti Medium: minerály, plyn a~populace 172/173, tedy těsně pod populačním limitem.}
+	\label{fig:sc2-panel}
+\end{figure}
 
 Obrázek~\ref{fig:ekonomika} ukazuje ekonomický cyklus a~fluenty, kterými jej popisuje doména agenta (tabulka~\ref{tab:fluenty}). Dělníci v~doméně nejsou: trénuje je reaktivní vrstva a~generátor problému z~jejich počtu před každým plánováním spočítá rychlost těžby (sekce~\ref{sec:pozadavky}).
 
@@ -224,7 +231,21 @@ Soupeřem v~experimentech je vestavěná umělá inteligence hry, skriptovaný a
 	\item \textbf{senzory}: pozorování, které rozhraní předává v~každém herním kroku (vlastní jednotky a~budovy, suroviny, populace, viditelní nepřátelé).
 \end{itemize}
 
-Tabulka~\ref{tab:klasifikace} zařazuje prostředí podle vlastností ze sekce~\ref{sec:agent}.
+Tabulka~\ref{tab:klasifikace} zařazuje prostředí podle vlastností ze sekce~\ref{sec:agent}. Částečnou pozorovatelnost ukazuje obrázek~\ref{fig:sc2-mlha}.
+
+\begin{figure}[ht]
+	\centering
+	\begin{subfigure}[t]{0.36\textwidth}
+		\includegraphics[width=\textwidth]{sc2_minimap_1min}
+		\caption{1:00 -- agent vidí jen okolí své základny vpravo dole.}
+	\end{subfigure}\hspace{0.06\textwidth}
+	\begin{subfigure}[t]{0.36\textwidth}
+		\includegraphics[width=\textwidth]{sc2_minimap_10min}
+		\caption{10:00 -- světlý pruh vede od tří základen agenta (zeleně) k~základně soupeře vlevo nahoře (tmavě modře), kam došla armáda.}
+	\end{subfigure}
+	\caption[Mlha války na minimapě.]{Mlha války na minimapě první hry hlavní série proti Medium (mapa Abyssal Reef LE). Světlé jsou oblasti v~dohledu jednotek a~budov agenta, zbytek mapy je pro něj skrytý. Světle modré body jsou naleziště minerálů, bílý lichoběžník výřez kamery.}
+	\label{fig:sc2-mlha}
+\end{figure}
 
 \begin{table}[!ht]
 	\centering

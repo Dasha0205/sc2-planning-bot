@@ -98,7 +98,7 @@ Ablace porovnává numerického agenta s~klasickým, který se liší jen domén
 
 Proti VeryEasy vyhráli oba agenti všech 20~her. Proti Easy vyhrál klasický agent 13~her z~20 (65~\%, jedna remíza) proti 20 numerického ($p = 0{,}008$) a~proti Medium 5~her proti 17 ($p < 0{,}001$). Rozdíl tedy roste s~obtížností a~od Easy je průkazný (obrázek~\ref{fig:uspesnost}).
 
-Tabulka~\ref{tab:ablace} ukazuje, kde rozdíl vzniká. Klasický agent útočí stejně brzy, ale s~menší armádou a~ta už dál neroste. Za 12~minut vytěží méně než polovinu surovin a~v~6.~minutě má v~bance polovinu toho, co vytěžil. Druhé Command Center nepostavil v~žádné ze 60~her: v~klasické doméně akce \texttt{expand} jen označí základnu za postavenou a~nepřispívá k~žádnému cíli, takže ji plánovač nemá důvod zvolit, kdežto v~numerické doméně zvyšuje \texttt{mining-rate} a~plánovač ji volí, protože se v~plánu vyplatí. Obrázek~\ref{fig:tezba} ukazuje obojí v~čase: numerický agent staví druhou a~třetí základnu mezi 4. a~5.~minutou a~od té doby těží rychleji než oba klasičtí agenti. V~prohraných hrách klasického agenta se opakovaně hlásí selhání plánovače (1\,674~událostí \texttt{planner\_error} proti Medium), 1\,663 z~nich ale až po ztrátě všech základen: jsou důsledkem porážky, ne její příčinou.
+Tabulka~\ref{tab:ablace} ukazuje, kde rozdíl vzniká. Klasický agent útočí stejně brzy, ale s~menší armádou a~ta už dál neroste. Za 12~minut vytěží méně než polovinu surovin a~v~6.~minutě má v~bance polovinu toho, co vytěžil. Druhé Command Center nepostavil v~žádné ze 60~her: v~klasické doméně akce \texttt{expand} jen označí základnu za postavenou a~nepřispívá k~žádnému cíli, takže ji plánovač nemá důvod zvolit, kdežto v~numerické doméně zvyšuje \texttt{mining-rate} a~plánovač ji volí, protože se v~plánu vyplatí. Obrázek~\ref{fig:tezba} ukazuje obojí v~čase: numerický agent staví druhou a~třetí základnu mezi 4. a~5.~minutou a~od té doby těží rychleji než oba klasičtí agenti. Jak to vypadá ve hře, ukazuje obrázek~\ref{fig:sc2-6min}. V~prohraných hrách klasického agenta se opakovaně hlásí selhání plánovače (1\,674~událostí \texttt{planner\_error} proti Medium), 1\,663 z~nich ale až po ztrátě všech základen: jsou důsledkem porážky, ne její příčinou.
 
 Ekonomiku, kterou agent zvolí sám, je třeba odlišit od ekonomiky předepsané cílem. Orava zkoušel svému klasickému agentovi předepsat cíl se třemi základnami, dvěma Refinery a~výzkumem; úspěšnost proti Medium tím klesla z~90 na 40~\%, protože splnění rozšířeného cíle oddálilo útok~\cite{Orava2025}. Numerický plánovač k~expanzi dochází sám, protože vidí její přínos v~číslech, a~rozhoduje, kdy se vyplatí.
 
@@ -107,6 +107,20 @@ Ekonomiku, kterou agent zvolí sám, je třeba odlišit od ekonomiky předepsan�
 	\includegraphics[width=0.9\textwidth]{economy_over_time}
 	\caption[Vytěžené suroviny a~počet základen v~čase.]{Vytěžené suroviny (minerály + plyn) a~počet hotových Command Center proti Medium: numerický a~klasický agent na týchž 20~semínkách, Oravův agent v~téže infrastruktuře v~reálném čase (jen jeho dohrané hry; počty budov jeho záznam neobsahuje). Průměr přes hry, které ještě běží, oříznuto při méně než pěti hrách.}
 	\label{fig:tezba}
+\end{figure}
+
+\begin{figure}[!htb]
+	\centering
+	\begin{subfigure}[t]{0.49\textwidth}
+		\includegraphics[width=\textwidth]{sc2_numeric_6min}
+		\caption{Numerický agent: dvě ze tří základen (6/16 a~16/16 dělníků na minerálech), mezi nimi armáda.}
+	\end{subfigure}\hfill
+	\begin{subfigure}[t]{0.49\textwidth}
+		\includegraphics[width=\textwidth]{sc2_classical_6min}
+		\caption{Klasický agent: jediné CC s~přesycenou těžbou (17/16 dělníků), dvě Barracks a~Supply Depoty.}
+	\end{subfigure}
+	\caption[Numerický a~klasický agent v~6.~minutě hry.]{Numerický a~klasický agent v~6.~minutě první hry hlavní série proti Medium na stejném semínku. Numerický agent má 3~Command Center, 43~dělníků a~v~bance 350~minerálů (populace 70/77), klasický 1~Command Center, 19~dělníků a~2\,880~minerálů (populace 37/39).}
+	\label{fig:sc2-6min}
 \end{figure}
 
 \begin{table}[!tb]

@@ -151,28 +151,14 @@ kde $h_b$ je počet dělníků na minerálech u~základny~$b$, $h_r$ počet děl
 
 \paragraph{Výrobní kapacita.} Fluenty \texttt{rax-time}, \texttt{techlab-time} a~\texttt{factory-time} udávají, kolik sekund výroby mají Barracks, Barracks s~Tech Labem a~Factory s~Tech Labem k~dispozici. Každé čekání přidá 5~s za každou takovou budovu a~trénink spotřebuje dobu výroby jednotky (Marine~18~s, Marauder~21~s, Siege Tank~32~s). Na začátku plánu se fluenty nastaví podle budov, které jsou právě volné. Plán, který chce utratit velkou banku rychle, tak musí postavit víc výrobních budov; jinak by mohl naplánovat dvacet tanků z~jedné Factory, které by se ve hře vyráběly déle než deset minut. Obě akce čekání přičítají všechny veličiny současně, takže model má jedny hodiny pro celou ekonomiku.
 
-\paragraph{Model a~hra.} Tabulka~\ref{tab:model-hra} sleduje první plán ukázkové hry (tabulka~\ref{tab:prvni-plan}): kdy podle modelu na akci budou suroviny a~kdy ji agent ve hře opravdu zadal. Hra pořadí akcí dodržela, je ale pomalejší: první čekání skončilo za 8,2~s, druhé až za 22,3~s, protože mezitím reaktivní vrstva postavila nouzový depot za 100~minerálů, se kterým model nepočítal. Plán, který v~modelu trvá 90~s, se ve hře provedl za 142,7~s.
+\paragraph{Model a~hra.} Obrázek~\ref{fig:model-hra} sleduje první plán ukázkové hry (tabulka~\ref{tab:prvni-plan}): nahoře banku, kterou plán předpokládá, a~skutečnou banku ve hře, dole kdy podle modelu na akci budou suroviny a~kdy ji agent ve hře opravdu zadal. Hra pořadí akcí dodržela, je ale pomalejší. První čekání skončilo za 8,2~s, druhé až za 22,3~s, protože mezitím reaktivní vrstva postavila nouzový depot za 100~minerálů, se kterým model nepočítal. První Marine šel zadat až po dokončení Barracks, jejichž stavbu model nezná, a~banka ve hře proto v~druhé polovině plánu roste. Plán, který v~modelu trvá 90~s, se ve hře provedl za 142,7~s.
 
-\medskip\noindent\begin{minipage}{\textwidth}
+\begin{figure}[tbp]
 	\centering
-	\captionof{table}[První plán ukázkové hry v~modelu a~ve hře.]{První plán ukázkové hry v~modelu a~ve hře. Model: počet čekání před akcí krát 5~s a~minerály po akci, spočtené z~počátečního stavu (50~minerálů, \texttt{mining-rate} 55); hra: herní čas zadání akce podle deníku hry.}
-	\label{tab:model-hra}
-	\footnotesize
-	\begin{tabular}{@{} l r r r @{}}
-		\toprule
-		\textbf{Akce} & \textbf{Model [s]} & \textbf{Minerály v~modelu} & \textbf{Hra [s]} \\
-		\midrule
-		začátek plánu & 0 & 50 & 0,0 \\
-		\texttt{build\_supply\_depot} & 20 & 170 & 45,4 \\
-		\texttt{build\_barracks} & 25 & 75 & 50,7 \\
-		\texttt{build\_barracks} & 45 & 145 & 70,0 \\
-		\texttt{build\_refinery} & 45 & 70 & 70,4 \\
-		1.~\texttt{train\_marine} & 55 & 130 & 100,5 \\
-		6.~\texttt{train\_marine} (konec plánu) & 90 & 265 & 142,5 \\
-		\bottomrule
-	\end{tabular}
-\end{minipage}
-\medskip
+	\includegraphics[width=0.9\textwidth]{model_vs_game}
+	\caption[První plán ukázkové hry v~modelu a~ve hře.]{První plán ukázkové hry v~modelu a~ve hře. Nahoře minerály v~bance: v~modelu přičte každé čekání \texttt{mining-rate} = 55 a~každá akce odečte svou cenu, ve hře snímky po 10~s. Dole akce plánu kromě čekání: kdy na ně podle modelu budou suroviny (počet čekání před akcí krát 5~s) a~kdy je agent ve hře zadal.}
+	\label{fig:model-hra}
+\end{figure}
 
 \paragraph{Proč ne akce s~dobou trvání.} Spojitý model těžby, buď akcí s~dobou trvání a~spojitým efektem \texttt{(increase (minerals) (* \#t (mining-rate)))}, nebo procesem PDDL+~\cite{FoxLong2006}, by byl věrnější: plán by byl rozvrhem a~čekání by nebylo třeba plánovat. Diskrétní hodiny byly zvoleny ze tří důvodů:
 \begin{itemize}
