@@ -74,7 +74,7 @@ V~modelu bez čísel (\emph{propozičním}) jsou všechny stavové proměnné pr
 
 \medskip\noindent\begin{minipage}{\textwidth}
 	\centering
-	\captionof{table}[První plán téže hry v~obou variantách agenta.]{První plán (etapa~0) numerického a~klasického agenta proti Medium na stejném semínku. \texttt{W}~=~\texttt{wait\_for\_minerals} (5~herních sekund), \texttt{depot}~=~\texttt{build\_supply\_depot}, ostatní akce bez předpony \texttt{build\_}/\texttt{train\_}. Provedení numerického plánu je v~příloze~\ref{app:plan}.}
+	\captionof{table}[První plán téže hry v~obou variantách agenta.]{První plán (etapa~0) numerického a~klasického agenta proti Medium na stejném semínku. \texttt{W}~=~\texttt{wait\_for\_minerals} (5~herních sekund), \texttt{depot}~=~\texttt{build\_supply\_depot}, ostatní akce bez předpony \texttt{build\_}/\texttt{train\_}. Provedení numerického plánu ukazuje tabulka~\ref{tab:model-hra}.}
 	\label{tab:prvni-plan}
 	\footnotesize
 	\begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{2.3cm} >{\raggedright\arraybackslash}X r @{}}
@@ -92,15 +92,9 @@ V~modelu bez čísel (\emph{propozičním}) jsou všechny stavové proměnné pr
 \section{Poučení z~prototypu}
 \label{sec:prototyp}
 
-Práce začala prototypem nad doménou \texttt{domain\_logic.pddl} s~pěti predikáty a~pěti akcemi (první akce ve výpisu~\ref{lst:barracks}). Plán se spočítal jednou na začátku hry a~vykonal jako pevný skript. Proti nejslabší vestavěné umělé inteligenci takový skript stačí, model ale neobsahuje nic, o~čem by plánovač mohl rozhodovat, a~veškerá inteligence agenta je v~pořadí, které do domény vepsal autor.
+Práce začala prototypem nad doménou \texttt{domain\_logic.pddl} s~pěti predikáty a~pěti akcemi (první akce ve výpisu~\ref{lst:barracks}). Plán se spočítal jednou na začátku hry a~vykonal jako pevný skript; model neobsahoval nic, o~čem by plánovač mohl rozhodovat, a~veškerá inteligence agenta byla v~pořadí, které do domény vepsal autor.
 
-Přechod na čísla ukázal, že zařazení čísel do domény je nutnou, nikoli postačující podmínkou:
-\begin{itemize}
-	\item \textbf{Vykonávání model nedodržovalo.} V~raných verzích se akce čekání považovala za hotovou v~okamžiku zadání, takže plánovač počítal se surovinami, které agent ještě neměl. Skutečné načasování tak dál určovala herní smyčka.
-	\item \textbf{Model neodpovídal hře.} Rychlost těžby byla pevná konstanta nezávislá na počtu dělníků.
-	\item \textbf{Agent nepoznal nevykonatelnou akci.} První zaznamenaná hra numerické verze skončila proti VeryEasy porážkou v~čase 1\,150~s s~nulovou armádou a~7\,470~minerály v~bance. Plán požadoval Tech Lab u~Barracks, který ve hře nešel postavit, protože umístění budov nenechalo místo pro add-on. Agent zůstal stát za touto jedinou akcí: 18~akcí bylo označeno jako nevykonatelné a~6~vynecháno. Po zavedení modulu pro umísťování (sekce~\ref{sec:struktura}) se Tech Lab v~další hře postavil napoprvé.
-\end{itemize}
-Plán tedy nestačí mít správný v~modelu: model musí odpovídat tomu, co hra skutečně dělá, vykonávání musí model \emph{dodržovat} a~agent musí poznat, že akci nelze provést, a~zotavit se přeplánováním. Z~toho vycházejí požadavky P3 a~P4.
+Přechod na čísla ukázal, že zařazení čísel do domény je nutnou, nikoli postačující podmínkou. Plán nestačí mít správný v~modelu: model musí odpovídat tomu, co hra skutečně dělá (ceny, rychlost těžby podle počtu dělníků), vykonávání musí model \emph{dodržovat} (čekání je hotové, až když suroviny ve hře opravdu přibudou) a~agent musí poznat, že akci nelze provést, například když vedle budovy není místo pro add-on, a~zotavit se přeplánováním. Z~toho vycházejí požadavky P3 a~P4.
 
 \section{Požadavky na agenta}
 \label{sec:pozadavky}
@@ -135,7 +129,7 @@ Z~vlastností prostředí (sekce~\ref{sec:prostredi-agenta}), z~rozboru v~předc
 		\midrule
 		P1 & strategické akce i~útok jsou akcemi domény (tabulka~\ref{tab:akce}, výpis~\ref{lst:attack}); jedinou výjimkou je nouzový režim při selhání plánovače (sekce~\ref{sec:vykonavani}) & v~70~hrách hlavních sérií ani jedno selhání plánovače (\texttt{planner\_error}), nouzový režim se nespustil \\
 		\addlinespace[2pt]
-		P2 & čtyři reaktivní rutiny, zásahy zaznamenané jako \texttt{reactive\_override} (sekce~\ref{sec:reaktivni}) & proti Medium 26,1~zásahu na 254,6~zadaných akcí plánu za hru (sekce~\ref{sec:reaktivni}) \\
+		P2 & čtyři reaktivní rutiny, zásahy zaznamenané jako \texttt{reactive\_override} (sekce~\ref{sec:reaktivni}) & proti Medium 26~zásahů na 255~zadaných akcí plánu za hru (sekce~\ref{sec:reaktivni}) \\
 		\addlinespace[2pt]
 		P3 & ceny a~rychlost těžby z~aktuálního stavu (sekce~\ref{sec:domena}), podmínky dokončení vůči baseline (tabulka~\ref{tab:podminky}) & odchylku hry od modelu měří doba stání plánu (sekce~\ref{sec:rezie}) a~délka plánu ve hře proti modelu (obrázek~\ref{fig:delka-planu}) \\
 		\addlinespace[2pt]
@@ -152,4 +146,4 @@ Z~vlastností prostředí (sekce~\ref{sec:prostredi-agenta}), z~rozboru v~předc
 \section{Volba numerického plánovače}
 \label{sec:volba}
 
-Z~plánovačů popsaných v~sekci~\ref{sec:planovace} (tabulka~\ref{tab:planovace}) volí práce ENHSP. Jako jediný spojuje vše, co agent potřebuje: obecné numerické efekty (těžba přičítá hodnotu jiného fluentu, \texttt{(increase (minerals) (mining-rate))}), deterministický plán, aby šly hry ladit a~opakovat, dostupnost v~knihovně unified-planning, aby šel plánovač vyměnit bez úprav agenta a~plány šlo validovat, a~podporu PDDL+ pro spojitou variantu domény. Jeho heuristiky jsou navrženy přímo pro numerické podmínky~\cite{Scala2016,Scala2020}, takže nevzniká problém, kvůli kterému Orava suroviny z~domény vypustil: plánovač čísla neobchází, pracuje s~nimi. Výchozí konfigurace $h_{\mathrm{add}}$ s~GBFS je vyhovující, nikoli optimální; kolik kvality plánu se tím ztrácí, měří sekce~\ref{sec:kvalita}. LPG, jehož autoři jsou autory jednoho ze zdrojů uvedených v~zadání, vylučuje nedeterminismus a~jeho zamýšlené srovnání mimo hru se kvůli chybějícímu balíčku \texttt{up-lpg} provést nepodařilo, což práce uvádí jako omezení; Metric-FF a~Numeric Fast Downward by vyžadovaly vlastní integraci. Klasickou variantu agenta plánuje Fast Downward v~konfiguraci LAMA-first, tedy stejný plánovač i~konfigurace jako v~\cite{Orava2025}, aby se srovnání týkalo modelu, a~ne plánovače.
+Z~plánovačů popsaných v~sekci~\ref{sec:planovace} (tabulka~\ref{tab:planovace}) volí práce ENHSP. Jako jediný spojuje vše, co agent potřebuje: obecné numerické efekty (těžba přičítá hodnotu jiného fluentu, \texttt{(increase (minerals) (mining-rate))}), deterministický plán, aby šly hry ladit a~opakovat, dostupnost v~knihovně unified-planning, aby šel plánovač vyměnit bez úprav agenta a~plány šlo validovat, a~podporu PDDL+ pro případné rozšíření o~spojitý čas. Jeho heuristiky jsou navrženy přímo pro numerické podmínky~\cite{Scala2016,Scala2020}, takže nevzniká problém, kvůli kterému Orava suroviny z~domény vypustil: plánovač čísla neobchází, pracuje s~nimi. Výchozí konfigurace $h_{\mathrm{add}}$ s~GBFS je vyhovující, nikoli optimální; kolik kvality plánu se tím ztrácí, měří sekce~\ref{sec:kvalita}. LPG, jehož autoři jsou autory jednoho ze zdrojů uvedených v~zadání, je stochastický (plán závisí na náhodném semínku), což požadavek deterministického plánu nesplňuje, a~jeho zamýšlené srovnání mimo hru se kvůli chybějícímu balíčku \texttt{up-lpg} provést nepodařilo, což práce uvádí jako omezení; Metric-FF a~Numeric Fast Downward by vyžadovaly vlastní integraci. Klasickou variantu agenta plánuje Fast Downward v~konfiguraci LAMA-first, tedy stejný plánovač i~konfigurace jako v~\cite{Orava2025}, aby se srovnání týkalo modelu, a~ne plánovače.

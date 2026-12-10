@@ -6,7 +6,7 @@ Zdrojový kód je na přiloženém médiu, jehož obsah je uveden na konci prác
 \section{Struktura kódu a~tok řízení}
 \label{sec:struktura}
 
-Moduly agenta a~experimentální infrastruktury shrnuje tabulka~\ref{tab:moduly} v~příloze~\ref{app:moduly}. Všechny cesty k~souborům jsou odvozeny od umístění zdrojového souboru, takže agenta lze spustit z~libovolného adresáře, což využívá dávkové spouštění her.
+Moduly agenta a~experimentální infrastruktury shrnuje tabulka~\ref{tab:moduly} v~příloze~\ref{app:moduly}.
 
 Knihovna burnysc2 volá v~každém kroku hry asynchronní metodu \texttt{on\_step}. Její průběh ukazuje výpis~\ref{lst:onstep}: nejprve reaktivní vrstva a~sledování nasazených jednotek, potom měření a~nakonec nejvýše jeden krok plánu. Plánování probíhá synchronně uvnitř kroku; v~krokovém režimu (\texttt{realtime=False}) na něj hra čeká, takže doba výpočtu plánu se měří, ale herní čas nespotřebovává (sekce~\ref{sec:rozhrani}). Přepínač \texttt{run.py --realtime} spustí hru v~reálném čase; tak hrála kontrolní série pro srovnání s~Oravovým agentem (sekce~\ref{sec:srovnani-orava}).
 
@@ -33,7 +33,7 @@ on_step():
 
 Metoda \texttt{advance\_plan} sestaví cíl etapy, zapíše problém a~zavolá plánovač. Plán spolu s~načteným problémem uloží do objektu \texttt{PlanOrder}, který umí ověřit přeuspořádání (\texttt{pull\_forward}, sekce~\ref{sec:vykonavani}), a~akce převede na jejich jména (\texttt{build\_barracks}), podle kterých se hledá větev vykonávací vrstvy i~podmínka dokončení. Baseline se zachycuje \emph{před} zadáním akce, protože zadaná stavba se ve hře okamžitě objeví jako rozestavěná a~baseline zachycená po zadání by ji už obsahovala a~nikdy by nebyla překročena.
 
-Funkce \texttt{execute\_action} převádí akci na příkaz hry a~řeší, \emph{kde} a~\emph{čím} ji provést, což doména záměrně nemodeluje: jednotku zadá u~výrobní budovy s~nejvolnější frontou, Refinery na nejbližším volném gejzíru a~ostatní budovy přes modul \texttt{placement}, který jim hledá místo tak, aby zůstaly průchody a~místo pro add-on (pravidla vznikla po hře popsané v~sekci~\ref{sec:prototyp}).
+Funkce \texttt{execute\_action} převádí akci na příkaz hry a~řeší, \emph{kde} a~\emph{čím} ji provést, což doména záměrně nemodeluje: jednotku zadá u~výrobní budovy s~nejvolnější frontou, Refinery na nejbližším volném gejzíru a~ostatní budovy přes modul \texttt{placement}, který jim hledá místo tak, aby zůstaly průchody a~místo pro add-on.
 
 \section{Měření a~spouštění sérií her}
 \label{sec:harness}
@@ -109,5 +109,5 @@ Všechny grafy v~této práci kreslí z~týchž dat skript \texttt{experiments/p
 \begin{itemize}
 	\item každý výsledek hry nese verzi kódu a~skript \texttt{run\_batch.py} odmítne spustit sérii nad neuloženými změnami, takže každá série odpovídá jednomu commitu;
 	\item semínko se zaznamenává vždy a~opakované spuštění téhož příkazu dohraje jen chybějící hry se stejnými semínky;
-	\item na stejném commitu a~stejných semínkách daly série s~jednou a~se dvěma souběžnými hrami do konce hry shodné plány i~výsledky. Skript \texttt{replan\_offline.py}, který znovu naplánuje stavy zaznamenané v~událostech \texttt{plan\_generated} bez spuštění hry, na této sérii zopakoval všech 45~plánů.
+	\item skript \texttt{replan\_offline.py} znovu naplánuje stavy zaznamenané v~událostech \texttt{plan\_generated} bez spuštění hry; na kontrolní sérii zopakoval všech 45~plánů.
 \end{itemize}

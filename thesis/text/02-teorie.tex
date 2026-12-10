@@ -277,7 +277,7 @@ Heuristiku vybírá přepínač \texttt{-h}, prohledávání přepínač \texttt
 	$^{b}$\,ENHSP je provádí stejným algoritmem jako WA$^*$ s~váhou~1 a~při shodě $f$ volí uzel s~větším $g$~\cite{ENHSPcode}. Optimalita je zaručena jen pro jednoduché numerické podmínky.
 \end{table}
 
-Agent spouští ENHSP jako samostatný proces, ne přes knihovnu unified-planning (sekce~\ref{sec:rezie}). Z~výstupu čte plán a~dobu samotného plánování; nenajde-li ENHSP plán, zkouší agent slabší cíl nebo záložní konfiguraci (sekce~\ref{sec:vykonavani}).
+Agent spouští ENHSP jako samostatný proces nad soubory domény a~problému, ne přes knihovnu unified-planning. Z~výstupu čte plán a~dobu samotného plánování; nenajde-li ENHSP plán, zkouší agent slabší cíl nebo záložní konfiguraci (sekce~\ref{sec:vykonavani}).
 
 \section{Další numerické plánovače}
 \label{sec:planovace}

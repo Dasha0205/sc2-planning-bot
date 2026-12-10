@@ -1,7 +1,7 @@
 \chapter{Návrh agenta s~numerickou doménou}
 \label{chap:navrh}
 
-Kapitola popisuje finální verzi agenta s~doménou v12, na které běží hlavní série experimentů (kapitola~\ref{chap:experimenty}); úplné znění domény je v~příloze~\ref{app:domena}.
+Kapitola popisuje finální verzi agenta s~doménou v12, na které běží hlavní série experimentů (kapitola~\ref{chap:experimenty}); úplné znění domény je na přiloženém médiu (\texttt{planning/domain\_numeric\_v12.pddl}).
 
 \section{Architektura agenta}
 \label{sec:architektura}
@@ -53,7 +53,7 @@ Doména \texttt{sc2-terran-macro} je zapsána v~PDDL~2.1 úrovně~2 a~deklaruje 
 \end{minipage}
 \medskip
 
-Doména má 16~akcí (tabulka~\ref{tab:akce}). Ceny všech akcí odpovídají cenám, které hra skutečně účtuje; kontroluje to automatický test, který z~domény vyčte efekty \texttt{decrease} nad fluenty \texttt{minerals} a~\texttt{vespene} a~porovná je s~tabulkou cen hry (\texttt{tests/test\_domain\_costs.py}). Test vznikl poté, co se ukázalo, že všechny verze až po čtvrtou účtovaly stavbu Factory bez jejích 100~jednotek plynu (sekce~\ref{sec:vyvoj}).
+Doména má 16~akcí (tabulka~\ref{tab:akce}). Ceny všech akcí odpovídají cenám, které hra skutečně účtuje; kontroluje to automatický test, který z~domény vyčte efekty \texttt{decrease} nad fluenty \texttt{minerals} a~\texttt{vespene} a~porovná je s~tabulkou cen hry (\texttt{tests/test\_domain\_costs.py}).
 
 \begin{table}[tbp]
 	\centering
@@ -147,11 +147,11 @@ Doména neobsahuje akce s~dobou trvání; čas do ní vstupuje dvěma akcemi če
 	\qquad
 	\texttt{gas-rate} = \left\lfloor \Delta \cdot r_g \cdot \sum_{r} h_r \right\rfloor,
 \]
-kde $h_b$ je počet dělníků na minerálech u~základny~$b$, $h_r$ počet dělníků u~Refinery~$r$ a~$r_m = 0{,}93$ a~$r_g = 0{,}84$ jsou rychlosti těžby jednoho dělníka za sekundu. Hodnota~$r_g$ byla kalibrována podle her na doménách v5 a~v6. Při dvanácti dělnících na začátku hry vychází 55~minerálů na jedno čekání. Obě hodnoty jsou nejméně~1, protože akce s~nulovým přírůstkem nic nemění a~plánovač by problém, ve kterém je potřeba čekat, prohlásil za neřešitelný. Stejnou funkci používá i~vykonávací vrstva, když rozhoduje, zda čekání skončilo, takže to, co předpokládá doména, a~to, co se ve hře testuje, se nemůže rozejít.
+kde $h_b$ je počet dělníků na minerálech u~základny~$b$, $h_r$ počet dělníků u~Refinery~$r$ a~$r_m = 0{,}93$ a~$r_g = 0{,}84$ jsou rychlosti těžby jednoho dělníka za sekundu. Hodnota~$r_g$ byla změřena v~odehraných hrách. Při dvanácti dělnících na začátku hry vychází 55~minerálů na jedno čekání. Obě hodnoty jsou nejméně~1, protože akce s~nulovým přírůstkem nic nemění a~plánovač by problém, ve kterém je potřeba čekat, prohlásil za neřešitelný. Stejnou funkci používá i~vykonávací vrstva, když rozhoduje, zda čekání skončilo, takže to, co předpokládá doména, a~to, co se ve hře testuje, se nemůže rozejít.
 
-\paragraph{Výrobní kapacita.} Fluenty \texttt{rax-time}, \texttt{techlab-time} a~\texttt{factory-time} udávají, kolik sekund výroby mají Barracks, Barracks s~Tech Labem a~Factory s~Tech Labem k~dispozici. Každé čekání přidá 5~s za každou takovou budovu a~trénink spotřebuje dobu výroby jednotky (Marine~18~s, Marauder~21~s, Siege Tank~32~s). Na začátku plánu se fluenty nastaví podle budov, které jsou právě volné. Plán, který chce utratit velkou banku rychle, tak musí postavit víc výrobních budov; jinak by mohl naplánovat dvacet tanků z~jedné Factory, které by se ve hře vyráběly déle než deset minut. Model vznikl ve verzi~6 a~zpřesnil se ve verzích 7 a~12 (sekce~\ref{sec:vyvoj}); od verze~7 přičítají obě akce čekání všechny veličiny současně, takže model má jedny hodiny pro celou ekonomiku.
+\paragraph{Výrobní kapacita.} Fluenty \texttt{rax-time}, \texttt{techlab-time} a~\texttt{factory-time} udávají, kolik sekund výroby mají Barracks, Barracks s~Tech Labem a~Factory s~Tech Labem k~dispozici. Každé čekání přidá 5~s za každou takovou budovu a~trénink spotřebuje dobu výroby jednotky (Marine~18~s, Marauder~21~s, Siege Tank~32~s). Na začátku plánu se fluenty nastaví podle budov, které jsou právě volné. Plán, který chce utratit velkou banku rychle, tak musí postavit víc výrobních budov; jinak by mohl naplánovat dvacet tanků z~jedné Factory, které by se ve hře vyráběly déle než deset minut. Obě akce čekání přičítají všechny veličiny současně, takže model má jedny hodiny pro celou ekonomiku.
 
-\paragraph{Model a~hra.} Tabulka~\ref{tab:model-hra} sleduje první plán ukázkové hry (tabulka~\ref{tab:prvni-plan}, příloha~\ref{app:plan}): kdy podle modelu na akci budou suroviny a~kdy ji agent ve hře opravdu zadal. Hra pořadí akcí dodržela, je ale pomalejší: první čekání skončilo za 8,2~s, druhé až za 22,3~s, protože mezitím reaktivní vrstva postavila nouzový depot za 100~minerálů, se kterým model nepočítal. Plán, který v~modelu trvá 90~s, se ve hře provedl za 142,7~s.
+\paragraph{Model a~hra.} Tabulka~\ref{tab:model-hra} sleduje první plán ukázkové hry (tabulka~\ref{tab:prvni-plan}): kdy podle modelu na akci budou suroviny a~kdy ji agent ve hře opravdu zadal. Hra pořadí akcí dodržela, je ale pomalejší: první čekání skončilo za 8,2~s, druhé až za 22,3~s, protože mezitím reaktivní vrstva postavila nouzový depot za 100~minerálů, se kterým model nepočítal. Plán, který v~modelu trvá 90~s, se ve hře provedl za 142,7~s.
 
 \medskip\noindent\begin{minipage}{\textwidth}
 	\centering
@@ -180,9 +180,9 @@ kde $h_b$ je počet dělníků na minerálech u~základny~$b$, $h_r$ počet děl
 	\item na doménu stačí plánovač úrovně~2, kterých je víc a~jsou rychlejší než plánovače se spojitým časem;
 	\item rozlišení pěti sekund je vůči době výroby jednotek (18 až 32~s) a~staveb (desítky sekund) dostatečně jemné.
 \end{itemize}
-Cenou je délka plánů: akce čekání tvoří velkou část každého plánu (na pevných problémech etap 0 až 2 jde o~18 z~28, 14 z~26 a~18 z~36 akcí). Bez nich by ale čísla v~doméně jen omezovala pořadí akcí a~numerický model by se zredukoval na klasický.
+Cenou je délka plánů: akce čekání tvoří velkou část každého plánu (v~prvním plánu hry 18 z~28 akcí, tabulka~\ref{tab:prvni-plan}). Bez nich by ale čísla v~doméně jen omezovala pořadí akcí a~numerický model by se zredukoval na klasický.
 
-Spojitou variantu práce ověřila mimo hru: doména \texttt{domain\_temporal.pddl} je doména v11 v~PDDL+, ve které akce čekání nahrazuje proces spojité těžby. ENHSP ji řeší stejně rychle jako diskrétní variantu (tabulka~\ref{tab:konfigurace}). Ve hře se nepoužívá, protože plán s~časovými značkami by vyžadoval vykonávání podle času, které práce neimplementuje. Ani jedna varianta nemodeluje dobu staveb a~výzkumů: depot zvýší populační limit v~modelu okamžitě, ve hře až po 21~s stavby. Spojitý čas by takové trvání vyjádřit uměl, což je přirozené pokračování práce.
+Model nezná ani dobu staveb a~výzkumů: depot zvýší populační limit v~modelu okamžitě, ve hře až po 21~s stavby. Spojitý čas v~PDDL+ by takové trvání vyjádřit uměl, což je přirozené pokračování práce.
 
 \section{Etapové cíle a~generování problému}
 \label{sec:etapy}
@@ -245,7 +245,7 @@ Na druhou otázku odpovídá \emph{podmínka dokončení} (tabulka~\ref{tab:podm
 \end{minipage}
 \medskip
 
-\paragraph{Časové limity a~eskalace.} Obrázek~\ref{fig:zivot-akce} ukazuje, jak agent zachází s~akcí, která nejde podle plánu. Zadaná akce, která se do 30~s nedokončí (například dělník zahynul cestou na staveniště), se uvolní. Akci, kterou nelze zadat 30~s, řeší agent eskalací: nejprve etapu přeplánuje z~aktuálního stavu, takže plánovač sám uvidí, co chybí, a~buď to postaví, nebo cíl obejde; po třech přeplánováních bez postupu se nevykonatelné akce vynechávají a~po dalších třech agent etapu opustí. Počítadlo pokusů nuluje jen skutečný postup, tedy zadání nebo dokončení akce; nulování při vynechání dovolilo agentovi v~jedné z~dřívějších verzí donekonečna cyklit mezi dvěma nevykonatelnými akcemi.
+\paragraph{Časové limity a~eskalace.} Obrázek~\ref{fig:zivot-akce} ukazuje, jak agent zachází s~akcí, která nejde podle plánu. Zadaná akce, která se do 30~s nedokončí (například dělník zahynul cestou na staveniště), se uvolní. Akci, kterou nelze zadat 30~s, řeší agent eskalací: nejprve etapu přeplánuje z~aktuálního stavu, takže plánovač sám uvidí, co chybí, a~buď to postaví, nebo cíl obejde; po třech přeplánováních bez postupu se nevykonatelné akce vynechávají a~po dalších třech agent etapu opustí. Počítadlo pokusů nuluje jen skutečný postup, tedy zadání nebo dokončení akce, takže agent nemůže donekonečna cyklit mezi nevykonatelnými akcemi.
 
 \begin{figure}[tbp]
 	\centering
@@ -277,9 +277,9 @@ Na druhou otázku odpovídá \emph{podmínka dokončení} (tabulka~\ref{tab:podm
 	\label{fig:zivot-akce}
 \end{figure}
 
-\paragraph{Přeuspořádání plánu.} Hra některou akci často zadrží: Barracks pro Tech Lab se ještě staví, všechny výrobní fronty jsou plné, jednotka čeká na rozestavěný depot. Dokud se taková akce nedala zadat, stál celý plán; v~sérii proti VeryEasy na doméně v9 to bylo přibližně 290~s z~přibližně 810~s hry a~příjem těchto sekund model neviděl. Když vykonávací vrstva hlásí, že akce jen čeká, posune agent před ni první pozdější akci téhož plánu, ale jen tehdy, když přeuspořádaný plán z~počátečního stavu problému podle simulátoru knihovny unified-planning stále projde všemi předpoklady a~skončí v~cíli (modul \texttt{plan\_order}). Akce čekání se nepřesouvají. Agent tak nerozhoduje o~ničem novém: mění se jen pořadí akcí, které vybral plánovač, a~jen tam, kde to dovoluje jeho vlastní model.
+\paragraph{Přeuspořádání plánu.} Hra některou akci často zadrží: Barracks pro Tech Lab se ještě staví, všechny výrobní fronty jsou plné, jednotka čeká na rozestavěný depot. Dokud se taková akce nedala zadat, stál celý plán a~příjem těchto sekund model neviděl. Když vykonávací vrstva hlásí, že akce jen čeká, posune agent před ni první pozdější akci téhož plánu, ale jen tehdy, když přeuspořádaný plán z~počátečního stavu problému podle simulátoru knihovny unified-planning stále projde všemi předpoklady a~skončí v~cíli (modul \texttt{plan\_order}). Akce čekání se nepřesouvají. Agent tak nerozhoduje o~ničem novém: mění se jen pořadí akcí, které vybral plánovač, a~jen tam, kde to dovoluje jeho vlastní model.
 
-\paragraph{Selhání plánovače.} Agent zkouší cíle od nejsilnějšího: nejprve cíl s~přísným stropem banky, potom se slabším (sekce~\ref{sec:etapy}). Pro každý cíl spustí ENHSP ve výchozí konfiguraci ($h_{\mathrm{add}}$, GBFS) a~při vypršení časového limitu ještě jednou s~konfigurací $h_{\mathrm{mrp}}$ a~GBFS; během vývoje se ukázalo, že obě konfigurace selhávají na různých stavech. Teprve když plán nenajde žádná kombinace, přejde agent do nouzového režimu: trénuje Marine a~při šesti Marinech zaútočí. Nouzový režim je jediným místem, kde o~útoku nerozhoduje plánovač, a~každý neúspěšný pokus se zaznamená jako \texttt{planner\_error}.
+\paragraph{Selhání plánovače.} Agent zkouší cíle od nejsilnějšího: nejprve cíl s~přísným stropem banky, potom se slabším (sekce~\ref{sec:etapy}). Pro každý cíl spustí ENHSP ve výchozí konfiguraci ($h_{\mathrm{add}}$, GBFS) a~při vypršení časového limitu ještě jednou s~konfigurací $h_{\mathrm{mrp}}$ a~GBFS. Teprve když plán nenajde žádná kombinace, přejde agent do nouzového režimu: trénuje Marine a~při šesti Marinech zaútočí. Nouzový režim je jediným místem, kde o~útoku nerozhoduje plánovač, a~každý neúspěšný pokus se zaznamená jako \texttt{planner\_error}.
 
 \paragraph{Útok mimo plán.} Akce \texttt{attack} v~doméně armádu spotřebuje a~vykonávání to dodržuje doslova:
 \begin{itemize}
@@ -300,34 +300,34 @@ V~každém kroku hry před plánovací vrstvou běží čtyři reaktivní rutiny
 	\item \textbf{nouzový Supply Depot}, když zbývá méně než 2~volná místa populace a~žádný depot se nestaví,
 	\item \textbf{obrana základny}: nepřátelské jednotky v~okruhu 35 od kterékoli vlastní základny napadne celá armáda, která je v~tom okruhu (jednotky útočící jinde se nevolají zpět); Siege Tanky se v~dosahu nepřítele rozloží.
 \end{itemize}
-Nouzový depot a~obrana se zaznamenávají jako \texttt{reactive\_override}, obrana jednou za střet, ne za každý krok hry, takže jejich rozsah je měřitelný: v~hlavní sérii proti obtížnosti Medium připadalo na hru v~průměru 254,6~zadaných akcí plánu a~26,1 takových zásahů. Rozdělování a~trénink dělníků se nezaznamenávají a~v~tomto poměru nejsou. Trénink dělníků je ze čtyř rutin nejméně obhajitelný, protože jde o~ekonomické rozhodnutí; jeho přesun do domény je otevřeným bodem (kapitola~\ref{chap:experimenty}).
+Nouzový depot a~obrana se zaznamenávají jako \texttt{reactive\_override}, obrana jednou za střet, ne za každý krok hry, takže jejich rozsah je měřitelný: v~hlavní sérii proti obtížnosti Medium připadalo na hru v~průměru 255~zadaných akcí plánu a~26 takových zásahů. Rozdělování a~trénink dělníků se nezaznamenávají a~v~tomto poměru nejsou. Trénink dělníků je ze čtyř rutin jediné ekonomické rozhodnutí mimo plánovač; jeho přesun do domény je pokračováním práce (kapitola~\ref{chap:experimenty}).
 
 \section{Konstanty modelu a~agenta}
 \label{sec:konstanty}
 
 Doména i~agent obsahují číselné konstanty tří druhů:
 \begin{itemize}
-	\item \textbf{H~(hra)}: pravidla hry, tedy ceny, doby výroby a~populace (tabulka~\ref{tab:sc2-objekty}). Nejsou volbou; ceny v~doméně hlídá test \texttt{tests/test\_domain\_costs.py}.
+	\item \textbf{H~(hra)}: pravidla hry, tedy ceny, doby výroby a~populace (tabulka~\ref{tab:sc2-objekty}). Nejsou volbou.
 	\item \textbf{M~(měření)}: hodnoty změřené ve hrách této práce, například rychlost těžby plynu $r_g = 0{,}84$.
 	\item \textbf{N~(návrh)}: hodnoty zvolené při návrhu a~ponechané, protože série her ukázala, že odstraňují konkrétní problém. Nejsou optimalizované: hledání optimálních hodnot by vyžadovalo analýzu citlivosti, tedy série her pro více hodnot každé konstanty, která v~práci provedena nebyla.
 \end{itemize}
-Nejdůležitější konstanty návrhu jsou délka čekání 5~s, práh útoku 30, strop banky 400~minerálů a~časový limit plánovače 10~s. Úplný seznam všech konstant s~hodnotou, původem a~zdůvodněním, tedy který problém každá řeší a~jak se změna projevila ve hrách, je v~příloze~\ref{app:konstanty}.
+Nejdůležitější konstanty návrhu jsou délka čekání 5~s, práh útoku 30, strop banky 400~minerálů a~časový limit plánovače 10~s. Seznam hlavních konstant s~hodnotou, původem a~zdůvodněním, tedy který problém každá řeší a~jak se změna projevila ve hrách, je v~příloze~\ref{app:konstanty}.
 
 \section{Vývoj numerické domény v1--v12}
 \label{sec:vyvoj}
 
-Doména vznikala iterativně. Každá verze je samostatný soubor v~adresáři \texttt{planning/} (od \texttt{domain\_numeric.pddl} po \texttt{domain\_numeric\_v12.pddl}), vznikla jako odpověď na konkrétní pozorování z~her a~byla ověřena další sérií her. Tabulka~\ref{tab:vyvoj} shrnuje změny domény a~pozorování, která k~nim vedla nebo která přinesly; úspěšnost vývojových sérií proti Medium je v~tabulce~\ref{tab:iterace}. Všechna čísla pocházejí ze záznamů her ve složce \texttt{runs/} a~z~deníku experimentů \texttt{experiments/LOG.md}.
+Doména vznikala iterativně. Každá verze je samostatný soubor v~adresáři \texttt{planning/} (od \texttt{domain\_numeric.pddl} po \texttt{domain\_numeric\_v12.pddl}), vznikla jako odpověď na konkrétní pozorování z~her a~byla ověřena další sérií her. Tabulka~\ref{tab:vyvoj} shrnuje změny domény a~pozorování, která k~nim vedla nebo která přinesly. Vývojové série měly 5 až 10~her a~sloužily jen k~rozhodnutí o~další změně; agent se vyhodnocuje výhradně na hlavních sériích s~doménou v12 (kapitola~\ref{chap:experimenty}). Záznamy všech vývojových sérií jsou ve složce \texttt{runs/} a~v~deníku experimentů \texttt{experiments/LOG.md}.
 
 \noindent Z~vývoje plynou dvě obecnější zjištění:
 \begin{itemize}
-	\item \textbf{Opravoval se model, ne plánovač.} Většina verzí doplnila chybějící část modelu: cenu (v4 $\to$ v5), výrobní kapacitu (v5 $\to$ v6), konzistentní hodiny (v6 $\to$ v7), výrobu vázanou na add-ony (v11 $\to$ v12). Teprve s~realistickým modelem kapacity a~času začal agent proti Medium vyhrávat většinu her.
+	\item \textbf{Opravoval se model, ne plánovač.} Většina verzí doplnila chybějící část modelu: cenu (v4 $\to$ v5), výrobní kapacitu (v5 $\to$ v6), konzistentní hodiny (v6 $\to$ v7), výrobu vázanou na add-ony (v11 $\to$ v12). Teprve s~realistickým modelem kapacity a~času začal agent proti Medium vyhrávat většinu her. Plánovač ani jeho konfigurace se během vývoje neměnily.
 	\item \textbf{Banka jako diagnostický signál.} Chyby modelu se projevovaly jako ekonomické symptomy, nejčastěji jako rostoucí banka, a~šly odhalit jen proto, že se ekonomika měřila (podíl hry s~bankou nad 500~minerály, hodnota armády v~čase). Stejný symptom, který~\cite{Orava2025} pozoruje jako stagnaci, ukazuje v~numerickém modelu na konkrétní chybějící část domény.
 \end{itemize}
 
 \begingroup
 	\footnotesize
 	\begin{xltabular}{\textwidth}{@{} c >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X @{}}
-		\caption[Vývoj numerické domény.]{Vývoj numerické domény: změna a~pozorování z~her, které ji vyvolalo nebo po ní následovalo. V~=~výhra.}
+		\caption[Vývoj numerické domény.]{Vývoj numerické domény: změna a~pozorování z~her, které ji vyvolalo nebo po ní následovalo.}
 		\label{tab:vyvoj} \\
 		\toprule
 		\textbf{Verze} & \textbf{Změna} & \textbf{Pozorování} \\
@@ -343,18 +343,18 @@ Doména vznikala iterativně. Každá verze je samostatný soubor v~adresáři \
 		\endfoot
 		\bottomrule
 		\endlastfoot
-		v1 & 21 fluentů, 16 akcí; suroviny, populace, rychlosti těžby, počty budov a~jednotek & po opravách vykonávání výhry proti VeryEasy, v~etapě~3 se ale hromadí banka (4\,625 minerálů, 1\,344 plynu na konci hry) \\
-		v2 & limity výroby, strop banky & etapa~3 vyrábí (Siege Tanky 0 $\to$ 12), banka ale roste dál (3\,975 $\to$ 5\,005 minerálů): jedna Factory nestačí, model nemá výrobní kapacitu \\
-		v3 & zbraně jen 1.~úroveň, depot jen při volné populaci $< 16$; útok uvolňuje populaci armády & hypotéza vyvrácena: model uvolnil populaci, kterou přeživší armáda dál zabírá, a~jednotky byly odmítnuty při populaci 77/79 \\
-		v4 & útok populaci neuvolňuje & porážka, když \texttt{build\_factory} odmítnuto při 3\,000 minerálech: doména neúčtovala plyn Factory \\
-		v5 & Factory stojí 100 plynu; test všech cen & VeryEasy a~Easy 6/6~V; proti Medium banka nad 500 minerály 87--95~\% hry \\
+		v1 & 21 fluentů, 16 akcí; suroviny, populace, rychlosti těžby, počty budov a~jednotek & po opravách vykonávání výhry proti VeryEasy, v~etapě~3 se ale hromadí banka \\
+		v2 & limity výroby, strop banky & etapa~3 už vyrábí Siege Tanky, banka ale roste dál: jedna Factory nestačí, model nemá výrobní kapacitu \\
+		v3 & zbraně jen 1.~úroveň, depot jen při volné populaci $< 16$; útok uvolňuje populaci armády & hypotéza vyvrácena: model uvolnil populaci, kterou přeživší armáda dál zabírá, a~hra jednotky odmítla pro plnou populaci \\
+		v4 & útok populaci neuvolňuje & \texttt{build\_factory} odmítnuto i~při plné bance: doména neúčtovala plyn Factory \\
+		v5 & Factory stojí 100 plynu; test všech cen & výhry proti VeryEasy a~Easy; proti Medium zůstává banka nad 500~minerály většinu hry \\
 		v6 & výrobní kapacita (\texttt{rax-time}, \texttt{factory-time}) & recenze odhalila plynové čekání jako volný výrobní čas \\
-		v7 & jedny hodiny pro obě čekání, $r_g = 0{,}84$ & medián délky hry proti Medium 690~s (v5: 1\,063~s) \\
-		v8 & práh útoku 30 (dříve 20), útok končí plán & proti Medium bez porážek, dvě remízy na časový limit \\
+		v7 & jedny hodiny pro obě čekání, $r_g = 0{,}84$ & největší zlepšení vývoje: hry proti Medium výrazně kratší a~převážně vítězné \\
+		v8 & práh útoku 30 (dříve 20), útok končí plán & proti Medium bez porážek, ale s~remízami na časový limit \\
 		v9 & práh útoku jako fluent omezený dosažitelným populačním limitem & armáda v~poli zabírá populaci a~doma se armáda s~hodnotou 30 nevejde; plánovač ji hledal až do limitu (sekce~\ref{sec:etapy}) \\
-		v10 & v9 $+$ \texttt{total-cost} pro pokusy s~metrikou plánu & metrika nezlepšila žádný plán; jen pro experimenty mimo hru \\
-		v11 & Barracks $\le 4\cdot$CC, až 3~CC; plány utrácejí banku do 400 & dvě dlouhé hry proti VeryEasy s~plány 25 a~28 Marauderů při jediném Tech Labu \\
-		v12 & výrobní čas Tech Labů (\texttt{techlab-time}); vykonávání: druhá expanze čeká na umístění první, Marine přednostně u~Barracks bez add-onu & nejdelší hra proti VeryEasy 1\,452 $\to$ 974~s; hlavní série (sekce~\ref{sec:vs-ai}) \\
+		v10 & v9 $+$ \texttt{total-cost} pro pokusy s~metrikou plánu & jen pro experimenty mimo hru \\
+		v11 & Barracks $\le 4\cdot$CC, až 3~CC; plány utrácejí banku do 400 & v~dlouhých hrách plány s~desítkami Marauderů pro jediný Tech Lab, armáda zůstává doma \\
+		v12 & výrobní čas Tech Labů (\texttt{techlab-time}); vykonávání: druhá expanze čeká na umístění první, Marine přednostně u~Barracks bez add-onu & dlouhé hry proti VeryEasy se zkrátily; na této verzi běží hlavní série (sekce~\ref{sec:vs-ai}) \\
 	\end{xltabular}
 \endgroup
 
@@ -370,7 +370,7 @@ Klasická doména \texttt{domain\_classical.pddl} odpovídá na otázku, co při
 	\item Suroviny, rychlosti těžby a~výrobní kapacita v~doméně nejsou; cenu akcí hlídá až vykonávací vrstva, která příkaz odmítne, dokud na něj banka nestačí.
 \end{itemize}
 
-\paragraph{Populace jako sloty.} Populaci, kterou numerická doména počítá dvěma fluenty (\texttt{supply-used} a~\texttt{supply-cap}), vyjadřuje klasická doména zásobníkem slotů (výpis~\ref{lst:sloty}): každý depot \enquote{odemkne} čtyři sloty a~jednotka obsadí jeden slot bez ohledu na velikost.
+\paragraph{Populace jako sloty.} Populaci, kterou numerická doména počítá dvěma fluenty (\texttt{supply-used} a~\texttt{supply-cap}), vyjadřuje klasická doména zásobníkem slotů (výpis~\ref{lst:sloty}), podobně jako tokenová abstrakce populace v~\cite{Orava2025}: každý depot \enquote{odemkne} čtyři sloty a~jednotka obsadí jeden slot bez ohledu na velikost.
 
 \medskip\noindent\begin{minipage}{\textwidth}
 \begin{lstlisting}[caption={[Populace jako sloty v~klasické doméně.]Populace jako sloty v~klasické doméně (\texttt{domain\_classical.pddl}).},label=lst:sloty,basicstyle=\ttfamily\footnotesize]
@@ -397,4 +397,4 @@ Klasická doména \texttt{domain\_classical.pddl} odpovídá na otázku, co při
 	\item útočná vlna etapy~3 má pevné složení s~hodnotou 30 (12~Marine, 6~Marauder, 2~Siege Tanky), zmenšené stejně jako práh numerické domény, když se doma nevejde.
 \end{itemize}
 
-\paragraph{Co je společné.} Plánovačem je Fast Downward v~konfiguraci LAMA-first, stejně jako v~\cite{Orava2025}. Vykonávací vrstva, podmínky dokončení, reaktivní vrstva i~metriky jsou sdílené, takže se numerický a~klasický agent liší jen modelem a~plánovačem. Klasický agent je funkční: proti úrovni VeryEasy vyhrál kontrolní hru v~čase 744~s s~mediánem 13~akcí na plán; systematické srovnání je v~kapitole~\ref{chap:experimenty}.
+\paragraph{Co je společné.} Plánovačem je Fast Downward v~konfiguraci LAMA-first, stejně jako v~\cite{Orava2025}. Vykonávací vrstva, podmínky dokončení, reaktivní vrstva i~metriky jsou sdílené, takže se numerický a~klasický agent liší jen modelem a~plánovačem. Srovnání obou agentů je v~sekci~\ref{sec:ablace}.

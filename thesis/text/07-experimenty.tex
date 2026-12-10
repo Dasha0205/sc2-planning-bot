@@ -3,53 +3,16 @@
 
 % Každé číslo z~runs/<série>/ a~experiments/LOG.md; grafy jen z~experiments/plots.py.
 
-Kapitola vyhodnocuje agenta ve hře a~mimo ni. Po metodice a~vývojových sériích následují výsledky v~pořadí čtyř očekávání z~úvodu: srovnání s~klasickou variantou (sekce~\ref{sec:ablace}), hospodaření se surovinami (sekce~\ref{sec:hospodareni}), doba plánování (sekce~\ref{sec:rezie}) a~srovnání s~prací~\cite{Orava2025} (sekce~\ref{sec:srovnani-orava}).
+Kapitola vyhodnocuje agenta ve hře a~mimo ni. Po metodice a~hlavních sériích proti vestavěné umělé inteligenci následují výsledky v~pořadí čtyř očekávání z~úvodu: srovnání s~klasickou variantou (sekce~\ref{sec:ablace}), hospodaření se surovinami (sekce~\ref{sec:hospodareni}), doba plánování (sekce~\ref{sec:rezie}) a~srovnání s~prací~\cite{Orava2025} (sekce~\ref{sec:srovnani-orava}).
 
 \section{Metodika experimentů}
 \label{sec:metodika}
 
-\paragraph{Konfigurace.} Hlavní série běží na finální verzi agenta s~doménou \texttt{domain\_numeric\_v12.pddl} a~plánovačem ENHSP ve výchozí konfiguraci ($h_{\mathrm{add}}$, GBFS) se záložní konfigurací $h_{\mathrm{mrp}}$ a~časovým limitem 10~s (kapitola~\ref{chap:navrh}). Hraje se na mapě Abyssal Reef LE ($152 \times 136$), na které měřil i~Orava~\cite{Orava2025}, proti vestavěné umělé inteligenci rasy Terran s~výchozí volbou strategie. Hra běží v~krokovém režimu (\texttt{realtime=False}), takže doba plánování nespotřebovává herní čas; kontrolní série v~reálném čase je v~sekci~\ref{sec:srovnani-orava}. Hra, která nedoběhne do 1\,800~herních sekund, končí remízou. Všechny série běžely na notebooku s~procesorem Intel Core i7-7700HQ (4~jádra) a~16~GB paměti pod Windows~10, hlavní série vždy dvě hry současně.
+\paragraph{Konfigurace.} Hlavní série běží na finální verzi agenta (doména v12, ENHSP v~konfiguraci $h_{\mathrm{add}}$ a~GBFS se záložní $h_{\mathrm{mrp}}$, časový limit 10~s) na mapě Abyssal Reef LE, na které měřil i~Orava~\cite{Orava2025}, proti vestavěné umělé inteligenci rasy Terran. Hra běží v~krokovém režimu (\texttt{realtime=False}), takže doba plánování nespotřebovává herní čas; kontrolní série v~reálném čase je v~sekci~\ref{sec:srovnani-orava}. Hra, která nedoběhne do 1\,800~herních sekund, končí remízou; start, který nedoběhne v~limitu reálného času, se počítá jako prohra (v~hlavních sériích na doméně v12 se žádný nezastavil). Všechny série běžely na notebooku s~procesorem Intel Core i7-7700HQ (4~jádra, 16~GB paměti), dvě hry současně.
 
-\paragraph{Série a~semínka.} Na každou obtížnost připadá blok 20~her (Hard 10) s~po sobě jdoucími semínky náhodného generátoru: od 5\,200\,000 pro VeryEasy, 5\,210\,000 pro Easy, 5\,220\,000 pro Medium a~5\,230\,000 pro Hard. Klasická varianta agenta, kontrolní série v~reálném čase i~Oravův agent hrají na týchž semínkách. Při stejném semínku je hra v~krokovém režimu deterministická až do prvního útoku, tedy přibližně do 550.~sekundy; dvě varianty agenta na stejném semínku se proto do té doby liší jen svým rozhodováním, což umožňuje porovnat změny přesně na malém počtu her.
+\paragraph{Série a~semínka.} Na každou obtížnost připadá blok 20~her (Hard 10), každá s~vlastním semínkem náhodného generátoru. Klasická varianta agenta, kontrolní série v~reálném čase i~Oravův agent hrají na týchž semínkách jako numerický agent. V~krokovém režimu je hra na stejném semínku deterministická až do prvního útoku, takže rozdíly mezi agenty do té doby vznikají jen jejich rozhodnutím.
 
-\paragraph{Zastavené starty.} Hra, která neskončí v~limitu reálného času (1\,200~s, u~sérií na doméně v12 pak 2\,400~s), se ukončí a~nemá výsledek. Úspěšnost se pak uvádí dvojím způsobem: z~dokončených her a~se zastavenými starty počítanými jako prohry. V~hlavních sériích na doméně v12 se žádný start nezastavil; zastavené starty měla jen série na doméně v11, při které počítači kvůli jiné aplikaci docházela operační paměť, a~série v~reálném čase (sekce~\ref{sec:srovnani-orava}).
-
-\paragraph{Vývojové série.} Série proti obtížnosti Medium, ze kterých vznikly verze domény v5 až v9, se hrály na mapě AcropolisLE po 5 až 10~hrách s~náhodnými semínky. Slouží k~doložení vývoje modelu, ne jako hlavní výsledek.
-
-\paragraph{Metriky.} Pro každý blok se uvádí úspěšnost (v~grafu s~95\% Wilsonovým intervalem spolehlivosti~\cite{Wilson1927}), délka hry, čas prvního útoku, hodnota armády, podíl neutracených surovin z~vytěžených $U(t)$, doba, po kterou plán stál (\emph{plan held}; obě definice jsou v~sekci~\ref{sec:harness}), a~doba plánování; pro srovnání s~\cite{Orava2025} také neutracené suroviny $R(t)$, hodnota armády v~surovinách $V(t)$ a~doba mezi přeplánováními. Časové řady se průměrují přes hry, které v~daném okamžiku ještě běží; v~grafech jsou oříznuty, když běží méně než pět her, stejně jako u~\cite{Orava2025}. Rozdíl úspěšnosti numerického a~klasického agenta se testuje oboustranným Fisherovým exaktním testem (sekce~\ref{sec:statistika}). Záznamy všech her jsou na přiloženém médiu ve složce \texttt{runs/}, přehled všech sérií s~čísly v~deníku experimentů \texttt{experiments/LOG.md}.
-
-\section{Vývoj domény proti obtížnosti Medium}
-\label{sec:iterace}
-
-Cílem vývojových sérií bylo dostat agenta proti obtížnosti Medium alespoň na úroveň Oravova agenta s~doménou Basic (75~\%~\cite{Orava2025}). Každá série ověřovala jednu změnu domény nebo vykonávání; co se v~doméně měnilo a~proč, popisuje sekce~\ref{sec:vyvoj}, tabulka~\ref{tab:iterace} uvádí naměřený výsledek.
-
-\begin{table}[!htb]
-	\centering
-	\caption[Vývojové série proti obtížnosti Medium.]{Vývojové série proti obtížnosti Medium (AcropolisLE, kromě posledních dvou řádků). V/P/R~=~výhry, prohry, remízy. Série o~5 až 10~hrách jsou orientační.}
-	\label{tab:iterace}
-	\footnotesize
-	\begin{tabularx}{\textwidth}{@{} c >{\raggedright\arraybackslash}X c r @{}}
-		\toprule
-		\textbf{Doména} & \textbf{Změna} & \textbf{V/P/R} & \textbf{Úspěšnost} \\
-		\midrule
-		v5 & výchozí stav & 3/6/1 & 30~\% \\
-		v7 & výrobní kapacita, jedny hodiny & 8/2/0 & 80~\% \\
-		v8 & práh 30, útok končí plán & 8/0/2 & 80~\% \\
-		v8 & bez stropu na plyn & 8/2/0 & 80~\% \\
-		v8 & útok čeká na jednotky ve výrobě & 5/5/0 & 50~\% \\
-		v8 & dělníci do saturace & 6/3/1 & 60~\% \\
-		v8 & útok hotov odchodem armády & 4/0/1 & 80~\% \\
-		v9 & práh jako fluent & 1/1/2 & -- \\
-		v9 & práh z~dosažitelné populace & 4/1/0 & 80~\% \\
-		\addlinespace
-		v11 & první hlavní série, Abyssal Reef & 20/0/0$^{*}$ & 100~\% \\
-		v12 & výroba vázaná na Tech Laby & 17/1/2 & 85~\% \\
-		\bottomrule
-	\end{tabularx}
-	\par\smallskip\footnotesize $^{*}$\,Z~23~startů; tři zastavené starty se po opakování se stejným semínkem vyhrály, se zastavenými jako prohrami 87~\%.
-\end{table}
-
-Největší změnu přinesla doména v7 s~výrobní kapacitou a~jedněmi hodinami pro obě akce čekání: úspěšnost vzrostla z~30 na 80~\% a~medián délky hry klesl z~1\,063 na 690~s. Další verze už úspěšnost výrazně neměnily; o~ponechání změny rozhodoval rozbor příčin porážek, ne samotná úspěšnost na 5 až 10~hrách. Doména v12 navíc modeluje výrobní čas Tech Labů, takže plán lépe odpovídá průběhu hry (sekce~\ref{sec:vyvoj}). Pro sílu agenta tedy byla rozhodující věrnost modelu, ne volba plánovače.
+\paragraph{Metriky.} Pro každý blok se uvádí úspěšnost (v~grafu s~95\% Wilsonovým intervalem spolehlivosti~\cite{Wilson1927}), délka hry, čas prvního útoku, hodnota armády a~doba plánování; pro hospodaření podíl neutracených surovin z~vytěžených $U(t)$ a~doba, po kterou plán stál (definice v~sekci~\ref{sec:harness}); pro srovnání s~\cite{Orava2025} jeho metriky $R(t)$ a~$V(t)$. Časové řady se průměrují přes hry, které ještě běží, a~v~grafech končí, když jich běží méně než pět. Rozdíl úspěšnosti numerického a~klasického agenta testuje oboustranný Fisherův exaktní test (sekce~\ref{sec:statistika}). Záznamy všech her jsou na přiloženém médiu ve složce \texttt{runs/}, přehled všech sérií v~deníku \texttt{experiments/LOG.md}.
 
 \section{Numerický agent proti vestavěné AI}
 \label{sec:vs-ai}
@@ -117,7 +80,7 @@ Proti Hard zůstává armáda do 9.~minuty na hodnotě kolem 15: soupeř tlačí
 \paragraph{Neúspěšné hry proti Medium.}
 \begin{itemize}
 	\item \textbf{Porážka} ve hře~2 (1\,529~s) je vojenská: mezi 1\,080. a~1\,310.~sekundou agent přišel o~armádu i~o~dělníky (ze 67 na 1).
-	\item \textbf{Remízy} ve hrách 12 a~17 (limit 1\,800~s) mají příčinu v~modelu pozdní hry, kterou sdílejí všechny hry delší než přibližně 950~s. Mezi 908. a~1\,026.~sekundou se jedna ze tří základen vytěží a~\texttt{mining-rate} klesne z~223 na 148, ale akce \texttt{expand} vyžaduje méně než tři Command Center a~do počtu se započítává i~vytěžená základna; hra~17 tak drží 6\,785~minerálů a~nemůže expandovat. Když padne poslední těžící základna, generátor zapíše nulovou rychlost těžby jako~1 (sekce~\ref{sec:cas}) a~plánovač vrátí plány o~801 až 1\,519~akcích, převážně čekáních, která ve hře nikdy neskončí; stejné plány se objevily ve třech hrách proti Hard.
+	\item \textbf{Remízy} ve hrách 12 a~17 (limit 1\,800~s) mají příčinu v~modelu pozdní hry. Akce \texttt{expand} vyžaduje méně než tři Command Center a~do počtu se započítává i~vytěžená základna, takže agent po vytěžení jedné ze tří základen už nemůže expandovat, i~když má suroviny. Když padne poslední těžící základna, generátor zapíše nulovou rychlost těžby jako~1 (sekce~\ref{sec:cas}) a~plány čekají na příjem, který nepřijde.
 \end{itemize}
 Limit základen by měl počítat jen základny, u~kterých zbývají minerály, a~nulový příjem by neměl být modelován jako kladný. Kód byl v~té době zmrazen, proto toto omezení v~této verzi zůstává.
 
@@ -135,20 +98,20 @@ Ablace porovnává numerického agenta s~klasickým, který se liší jen domén
 
 Proti VeryEasy vyhráli oba agenti všech 20~her. Proti Easy vyhrál klasický agent 13~her z~20 (65~\%, jedna remíza) proti 20 numerického ($p = 0{,}008$) a~proti Medium 5~her proti 17 ($p < 0{,}001$). Rozdíl tedy roste s~obtížností a~od Easy je průkazný (obrázek~\ref{fig:uspesnost}).
 
-Tabulka~\ref{tab:ablace} ukazuje, kde rozdíl vzniká. Klasický agent útočí stejně brzy, ale s~menší armádou a~ta už dál neroste. Za 12~minut vytěží méně než polovinu surovin a~v~6.~minutě má v~bance polovinu toho, co vytěžil. Druhé Command Center nepostavil v~žádné ze 60~her: v~klasické doméně akce \texttt{expand} jen označí základnu za postavenou a~nepřispívá k~žádnému cíli, takže ji plánovač nemá důvod zvolit, kdežto v~numerické doméně zvyšuje \texttt{mining-rate} a~plánovač ji volí, protože se v~plánu vyplatí. Obrázek~\ref{fig:tezba} ukazuje obojí v~čase: numerický agent staví druhou a~třetí základnu mezi 4. a~5.~minutou a~od té doby těží rychleji než oba klasičtí agenti. Prohrané hry klasického agenta končí opakovaným selháním plánovače (1\,674~událostí \texttt{planner\_error} v~bloku proti Medium).
+Tabulka~\ref{tab:ablace} ukazuje, kde rozdíl vzniká. Klasický agent útočí stejně brzy, ale s~menší armádou a~ta už dál neroste. Za 12~minut vytěží méně než polovinu surovin a~v~6.~minutě má v~bance polovinu toho, co vytěžil. Druhé Command Center nepostavil v~žádné ze 60~her: v~klasické doméně akce \texttt{expand} jen označí základnu za postavenou a~nepřispívá k~žádnému cíli, takže ji plánovač nemá důvod zvolit, kdežto v~numerické doméně zvyšuje \texttt{mining-rate} a~plánovač ji volí, protože se v~plánu vyplatí. Obrázek~\ref{fig:tezba} ukazuje obojí v~čase: numerický agent staví druhou a~třetí základnu mezi 4. a~5.~minutou a~od té doby těží rychleji než oba klasičtí agenti. V~prohraných hrách klasického agenta se opakovaně hlásí selhání plánovače (1\,674~událostí \texttt{planner\_error} proti Medium), 1\,663 z~nich ale až po ztrátě všech základen: jsou důsledkem porážky, ne její příčinou.
 
 Ekonomiku, kterou agent zvolí sám, je třeba odlišit od ekonomiky předepsané cílem. Orava zkoušel svému klasickému agentovi předepsat cíl se třemi základnami, dvěma Refinery a~výzkumem; úspěšnost proti Medium tím klesla z~90 na 40~\%, protože splnění rozšířeného cíle oddálilo útok~\cite{Orava2025}. Numerický plánovač k~expanzi dochází sám, protože vidí její přínos v~číslech, a~rozhoduje, kdy se vyplatí.
 
 \begin{figure}[!htb]
 	\centering
-	\includegraphics[width=\textwidth]{economy_over_time}
+	\includegraphics[width=0.9\textwidth]{economy_over_time}
 	\caption[Vytěžené suroviny a~počet základen v~čase.]{Vytěžené suroviny (minerály + plyn) a~počet hotových Command Center proti Medium: numerický a~klasický agent na týchž 20~semínkách, Oravův agent v~téže infrastruktuře v~reálném čase (jen jeho dohrané hry; počty budov jeho záznam neobsahuje). Průměr přes hry, které ještě běží, oříznuto při méně než pěti hrách.}
 	\label{fig:tezba}
 \end{figure}
 
-\begin{table}[!htb]
+\begin{table}[!tb]
 	\centering
-	\caption[Numerický a~klasický agent proti Medium.]{Numerický a~klasický agent proti Medium na týchž 20~semínkách. Zásahy reaktivní vrstvy jsou nouzové Supply Depoty a~obrana základny (sekce~\ref{sec:reaktivni}).}
+	\caption[Numerický a~klasický agent proti Medium.]{Numerický a~klasický agent proti Medium na týchž 20~semínkách; doba plánování Fast Downward obsahuje režii knihovny unified-planning (sekce~\ref{sec:rezie}).}
 	\label{tab:ablace}
 	\footnotesize
 	\begin{tabular}{@{} l r r @{}}
@@ -161,10 +124,7 @@ Ekonomiku, kterou agent zvolí sám, je třeba odlišit od ekonomiky předepsan�
 		Hodnota armády v~9. / 12.~min & 35,3 / 87,7 & 25,6 / 33,3 \\
 		Vytěženo do 12.~min, průměr & 25\,872 & 11\,036 \\
 		$U(t)$ v~6. / 12.~min [\%] & 10 / 24 & 52 / 37 \\
-		Podíl hry s~bankou nad 500~minerálů & 0,62 & 0,88 \\
 		Doba plánování, medián / 95.~percentil [s] & 0,83 / 1,43 & 2,21 / 3,75 \\
-		Akce plánu na hru & 255 & 95 \\
-		Zásahy reaktivní vrstvy na hru & 26 & 12 \\
 		\bottomrule
 	\end{tabular}
 \end{table}
@@ -181,9 +141,9 @@ Třetím očekáváním bylo, že numerický agent nechá z~vytěžených surovi
 	\label{fig:podil}
 \end{figure}
 
-Klasický agent nechává v~bance 40 až 55~\% vytěžených surovin mezi 4. a~8.~minutou: plánovač o~penězích neví a~vykonávací vrstva čeká, než na příkaz banka stačí. Numerický agent mezi 4. a~6.~minutou jen 7 až 10~\%, protože plán počítá s~cenami a~s~příjmem. Od 9.~minuty se ale jeho podíl zvedá na 24 až 30~\% a~v~absolutních číslech banka roste dál: proti Medium v~15.~minutě v~průměru 10\,552 (11~her, které ještě běžely). Zdroje banky v~pozdní hře jsou tři:
+Klasický agent nechává v~bance 40 až 55~\% vytěžených surovin mezi 4. a~8.~minutou: plánovač o~penězích neví a~vykonávací vrstva čeká, než na příkaz banka stačí. Numerický agent mezi 4. a~6.~minutou jen 7 až 10~\%, protože plán počítá s~cenami a~s~příjmem; vysoký podíl do 3.~minuty pochází z~etapy~0, ve které banka roste, než se dostaví první Barracks (obrázek~\ref{fig:prubeh}). Od 9.~minuty se ale jeho podíl zvedá na 24 až 30~\% a~v~absolutních číslech banka roste dál. Zdroje banky v~pozdní hře jsou tři:
 \begin{itemize}
-	\item \textbf{Plán stojí.} V~průměru 397~s z~989~s hry nešlo zadat další akci plánu (Tech Lab čekal na Barracks, fronty byly plné, armáda doma nedosahovala prahu útoku) a~příjem těchto sekund model neviděl. Změny vykonávání (přeuspořádání plánu, útok podle předpokladu modelu, utrácení celé banky, čekání jednotek na rozestavěný depot) tuto dobu na stejných pěti semínkách proti VeryEasy snížily jen málo, z~313 na 298~s na hru; přeuspořádání se uplatní zřídka, protože plán je v~modelu těsný na suroviny.
+	\item \textbf{Plán stojí.} V~průměru 397~s z~989~s hry nešlo zadat další akci plánu (Tech Lab čekal na Barracks, fronty byly plné, armáda doma nedosahovala prahu útoku) a~příjem těchto sekund model neviděl.
 	\item \textbf{Plná populace.} Po dosažení populace přibližně 190 se do armády nic dalšího nevejde a~většina plánů etapy~3 je jediné čekání na uvolnění populace; medián délky plánu je proto proti Medium jen 2~akce.
 	\item \textbf{Doba staveb.} Model nezná dobu staveb (sekce~\ref{sec:cas}). Obrázek~\ref{fig:delka-planu} srovnává délku každého dokončeného plánu v~modelu s~dobou jeho provedení ve hře: mediánový poměr je 1,6 v~etapě~0, 2,1 až 2,2 v~etapách 1 a~2, kde plán obsahuje Tech Laby, Factory a~výzkumy čekající na rozestavěné budovy, a~1,5 v~etapě~3.
 \end{itemize}
@@ -200,9 +160,9 @@ Jev se podobá stagnaci, kterou popisuje~\cite{Orava2025}, má ale jinou příč
 \section{Doba a~kvalita plánování}
 \label{sec:rezie}
 
-Doba plánování zahrnuje celé volání plánovače: načtení domény a~problému, spuštění JVM a~prohledávání. Agent proto spouští ENHSP přímo nad souborem problému: v~původní variantě, kdy problém nejprve načetla a~přepsala knihovna unified-planning a~ENHSP jej pak načítal znovu, byl v~pilotní sérii 95.~percentil celého volání 3,59~s při vlastním čase ENHSP 0,07~s.
+Doba plánování zahrnuje celé volání plánovače: načtení domény a~problému, spuštění JVM a~prohledávání.
 
-Ve finální verzi byl medián 0,70 až 0,83~s a~95.~percentil 1,29 až 1,43~s podle obtížnosti (proti Medium medián 0,83~s, p95 1,43~s, průměr 0,89~s), a~to jako reálný čas při dvou souběžných hrách, tedy dvou JVM na čtyřech jádrech; série s~jednou hrou proti Medium na doméně v11 měla medián 0,64~s. Fast Downward nad klasickou doménou potřeboval ve hře medián 2,05 až 2,21~s. Obrázek~\ref{fig:solve} ukazuje, že doba plánování na etapě téměř nezávisí: dominuje režie spuštění procesu a~samotné prohledávání trvá desítky až stovky milisekund.
+Ve finální verzi byl medián 0,70 až 0,83~s a~95.~percentil 1,29 až 1,43~s podle obtížnosti, a~to jako reálný čas při dvou souběžných hrách, tedy dvou JVM na čtyřech jádrech. Fast Downward nad klasickou doménou potřeboval ve hře medián 2,05 až 2,21~s; volá se přes knihovnu unified-planning stejně jako v~\cite{Orava2025}, takže jeho čas obsahuje i~režii knihovny a~vyjadřuje dobu celého volání, jak ji agent zažije, ne rychlost samotného prohledávání. Obrázek~\ref{fig:solve} ukazuje, že kromě prvního volání ve hře (etapa~0, medián 1,35~s) doba plánování na etapě téměř nezávisí (medián 0,73 až 0,85~s): dominuje režie spuštění procesu a~samotné prohledávání trvá desítky až stovky milisekund.
 
 \begin{figure}[!htb]
 	\centering
@@ -211,15 +171,14 @@ Ve finální verzi byl medián 0,70 až 0,83~s a~95.~percentil 1,29 až 1,43~s p
 	\label{fig:solve}
 \end{figure}
 
-Agent plánuje často: průměrná doba mezi dvěma plány byla 52~s proti Medium, 61~s proti Easy, 75~s proti VeryEasy a~94~s proti Hard. Plán se počítá na začátku každé etapy, po každé útočné vlně a~po každé nevykonatelné akci. Akce čekání tvořily 32~\% akcí plánů proti VeryEasy a~Easy; proti Medium 62~\%, ale tento podíl táhnou čtyři plány o~více než 200~akcích z~neúspěšných her (5\,559 z~11\,547 akcí, sekce~\ref{sec:vs-ai}); bez nich je to 29~\%.
+Agent plánuje často: průměrná doba mezi dvěma plány byla 52~s proti Medium, 61~s proti Easy, 75~s proti VeryEasy a~94~s proti Hard. Plán se počítá na začátku každé etapy, po každé útočné vlně a~po každé nevykonatelné akci.
 
-\paragraph{Konfigurace plánovače.}\label{sec:kvalita} Šest pevných problémů PDDL odvozených ze skutečných stavů her (jeden pro každou etapu, začátek bez Refinery a~stav s~blokací populace, který ENHSP dokáže prohlásit za neřešitelný) bylo vyřešeno všemi konfiguracemi ENHSP, plánovačem Fast Downward nad klasickou doménou z~téhož stavu a~ENHSP nad variantou v~PDDL+, každý desetkrát. Tabulka~\ref{tab:konfigurace} uvádí modelovaný herní čas plánu (počet akcí čekání krát 5~s, u~PDDL+ délku rozvrhu) a~medián doby řešení. Problémy pocházejí z~domény v11; doména v12 přidává jen jeden fluent výrobního času. Na nevytíženém počítači je ENHSP ve výchozí konfiguraci řeší s~mediánem 0,5 až 0,7~s a~95.~percentilem pod 0,9~s.
+\paragraph{Konfigurace plánovače.}\label{sec:kvalita} Šest pevných problémů PDDL odvozených ze skutečných stavů her (jeden pro každou etapu, začátek bez Refinery a~stav s~blokací populace, který ENHSP dokáže prohlásit za neřešitelný) bylo vyřešeno všemi konfiguracemi ENHSP a~plánovačem Fast Downward nad klasickou doménou z~téhož stavu, každý desetkrát. Tabulka~\ref{tab:konfigurace} uvádí modelovaný herní čas plánu (počet akcí čekání krát 5~s) a~medián doby řešení. Problémy pocházejí z~domény v11; doména v12 přidává jen jeden fluent výrobního času. Na nevytíženém počítači je ENHSP ve výchozí konfiguraci řeší s~mediánem 0,5 až 0,7~s a~95.~percentilem pod 0,9~s.
 
 \begin{itemize}
 	\item \textbf{Hladové konfigurace} ($h_{\mathrm{add}}$, $h_{\mathrm{mrp}}$, $h_{\mathrm{radd}}$ s~GBFS) vyřeší všechny řešitelné problémy za méně než sekundu, proto agent používá $h_{\mathrm{add}}$ se záložní $h_{\mathrm{mrp}}$.
 	\item \textbf{WA$^*$ a~optimální konfigurace} najdou plány o~15 až 25~\% kratší v~herním čase (v~etapě~0 75 místo 90~s), ale v~etapě~2 (optimální už v~etapě~1) nenajdou plán do 10~s; ve hře by vyžadovaly hladovou konfiguraci jako zálohu.
-	\item \textbf{Metrika \texttt{total-cost}}, která každé čekání oceňuje jeho pěti sekundami, žádný plán nezlepšila: hladové plány s~ní byly delší (v~etapě~1 48 místo 26~akcí, 140 místo 70~s) a~WA$^*$ s~ní nevyřešil ani etapu~1.
-	\item \textbf{Fast Downward} řeší klasickou doménu s~mediánem 1,0 až 2,2~s, tedy pomaleji než ENHSP bohatší numerickou doménu; klasické plány jsou kratší (3 až 15~akcí), protože neobsahují čekání a~o~čase neříkají nic.
+	\item \textbf{Fast Downward} řeší klasickou doménu s~mediánem 1,0 až 2,2~s včetně režie knihovny unified-planning; klasické plány jsou kratší (3 až 15~akcí), protože neobsahují čekání a~o~čase neříkají nic.
 \end{itemize}
 Obava, kvůli které~\cite{Orava2025} suroviny z~domény vypustil, se tedy pro plánovač navržený pro numerické domény nepotvrdila: numerický model s~akcemi čekání je řešitelný rychleji, než byla doba plánování v~jeho práci. Stav s~blokací populace prokázaly jako neřešitelný všechny plánovače do 1~s. Druhý numerický plánovač LPG nebylo možné porovnat (sekce~\ref{sec:volba}).
 
@@ -238,7 +197,6 @@ Obava, kvůli které~\cite{Orava2025} suroviny z~domény vypustil, se tedy pro p
 		ENHSP $h_{\mathrm{add}}$, WA$^*$ & 75 (0,92) & 60 (2,92) & -- & 0 (0,50) \\
 		ENHSP $h_{\max}$, $A^*$ & 75 (2,20) & -- & -- & 0 (0,84) \\
 		ENHSP $h_{\mathrm{rmax}}$, $A^*$ & 75 (4,96) & -- & -- & 0 (1,04) \\
-		ENHSP, PDDL+ & 76 (0,57) & 73 (0,60) & 122 (0,62) & 0 (0,47) \\
 		\addlinespace
 		Fast Downward$^{*}$ & 10 (1,05) & 11 (1,18) & 15 (2,17) & 3 (1,60) \\
 		\bottomrule
@@ -265,14 +223,14 @@ Srovnání na našem počítači Oravova agenta znevýhodňuje. Jeho plánován�
 		\toprule
 		 & \textbf{Orava~\cite{Orava2025}} & \textbf{Oravův agent} & \multicolumn{2}{c}{\textbf{Tato práce}} \\
 		\cmidrule(l){4-5}
-		 & \textbf{zveřejněno} & \textbf{u~nás} & \textbf{krokově} & \textbf{reálný čas} \\
+		 & \textbf{zveřejněno} & \textbf{u~nás}$^{*}$ &\textbf{krokově} & \textbf{reálný čas} \\
 		\midrule
 		Úspěšnost, Medium [\%] & 90 (75) & 60 & 85 & 70 \\
 		\quad počet her & 20 & 10 & 20 & 10 \\
 		Úspěšnost, Hard [\%] & 15 (5) & -- & 20 & -- \\
 		\addlinespace
 		\multicolumn{5}{@{}l}{\textit{Hry proti Medium}} \\
-		Délka hry, průměr [s] & 877 & 1\,166$^{*}$ & 989 & 937 \\
+		Délka hry, průměr [s] & 877 & 1\,166 & 989 & 937 \\
 		Doba plánování, průměr [s] & 3,73--4,35 & 17,8 & 0,89 & 0,84 \\
 		Interval přeplánování [s] & 228--249 & 212 & 52 & 47 \\
 		$V(t)$ v~9.~min & -- & 2\,617 & 2\,609 & 2\,094 \\
@@ -283,7 +241,7 @@ Srovnání na našem počítači Oravova agenta znevýhodňuje. Jeho plánován�
 		\quad v~15.~min & -- & 44 & 30 & 37 \\
 		\bottomrule
 	\end{tabular}
-	\par\smallskip\footnotesize $^{*}$\,Jen výhry.
+	\par\smallskip\footnotesize $^{*}$\,Délka hry, $V(t)$ a~$U(t)$ jen z~jeho šesti dohraných her, které všechny vyhrál; doba plánování a~interval přeplánování ze všech deseti.
 \end{table}
 
 Podstatnější než úspěšnost je, \emph{jak} jí agenti dosahují. Oravův agent vděčí za rozdíl mezi 75 a~90~\% expertním pravidlům zapsaným do domény jako předpoklady akcí (například další základna až po naplnění všech oddílů armády); o~surovinách jeho plánovač neví a~jejich dostupnost kontroluje až vykonávání. Numerický agent dosahuje srovnatelné úspěšnosti bez expertních pravidel: o~pořadí staveb, expanzi, načasování útoku i~utrácení banky rozhoduje plánovač nad modelem ekonomiky. Plánovač numerického agenta je přitom zhruba čtyřikrát rychlejší než v~Oravově práci a~agent plánuje častěji. Armáda numerického agenta roste i~po 12.~minutě, zatímco armáda Oravova agenta od 9.~minuty stagnuje, což je jev popsaný v~jeho práci. Podíl neutracených surovin je u~numerického agenta mezi 4. a~8.~minutou nižší a~od 9.~minuty podobný jako u~Oravova agenta (obrázek~\ref{fig:podil}).
@@ -293,8 +251,8 @@ Podstatnější než úspěšnost je, \emph{jak} jí agenti dosahují. Oravův a
 
 Vyhodnocení hypotézy je v~závěru; výsledky této kapitoly je třeba číst s~těmito omezeními:
 \begin{itemize}
-	\item \textbf{Malé série.} Vývojové série mají 5 až 10~her a~slouží jen k~doložení vývoje; hlavní série mají 20~her.
-	\item \textbf{Jedna mapa a~jeden soupeř.} Hlavní série běží na jedné mapě proti vestavěné umělé inteligenci rasy Terran; vývojové série na jiné mapě. Výsledky nelze bez dalších měření zobecnit na jiné mapy a~rasy.
+	\item \textbf{Malé série.} Hlavní série mají 20~her (Hard 10), úspěšnost je proto odhadem s~širokým intervalem spolehlivosti.
+	\item \textbf{Jedna mapa a~jeden soupeř.} Hlavní série běží na jedné mapě proti vestavěné umělé inteligenci rasy Terran. Výsledky nelze bez dalších měření zobecnit na jiné mapy a~rasy.
 	\item \textbf{Krokový režim.} V~hlavních sériích hra na agenta čeká, takže doba plánování nemá vliv na výsledek. V~kontrolní sérii v~reálném čase vyhrál agent 7 z~10 her proti 9 v~krokovém režimu, první útok přišel později (medián 722 proti 612~s) a~dvě hry z~deseti nedoběhly.
 	\item \textbf{Výkon počítače.} Doby plánování jsou reálný čas při dvou souběžných hrách; výsledky her to v~krokovém režimu neovlivňuje. Oravova agenta tento počítač znevýhodňuje (sekce~\ref{sec:srovnani-orava}).
 	\item \textbf{Vlastní klasická doména.} Klasický agent používá doménu napsanou v~této práci v~Oravově stylu, ne jeho doménu: ta obsahuje budovy a~strategie, které vykonávací vrstva neumí. Oravův agent s~vlastní doménou je proto srovnán zvlášť (sekce~\ref{sec:srovnani-orava}).
