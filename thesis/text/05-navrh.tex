@@ -53,7 +53,7 @@ Doména \texttt{sc2-terran-macro} je zapsána v~PDDL~2.1 úrovně~2 a~deklaruje 
 \end{minipage}
 \medskip
 
-Doména má 16~akcí (tabulka~\ref{tab:akce}). Ceny všech akcí odpovídají cenám, které hra skutečně účtuje; kontroluje to automatický test, který z~domény vyčte efekty \texttt{decrease} nad fluenty \texttt{minerals} a~\texttt{vespene} a~porovná je s~tabulkou cen hry (\texttt{tests/test\_domain\_costs.py}).
+Doména má 16~akcí (tabulka~\ref{tab:akce}). Ceny všech akcí odpovídají cenám, které hra skutečně účtuje; efekty \texttt{decrease} nad fluenty \texttt{minerals} a~\texttt{vespene} jsou automaticky ověřeny proti tabulce cen hry (kapitola~\ref{chap:implementace}).
 
 \begin{table}[tbp]
 	\centering
@@ -173,11 +173,11 @@ Model nezná ani dobu staveb a~výzkumů: depot zvýší populační limit v~mod
 \section{Etapové cíle a~generování problému}
 \label{sec:etapy}
 
-Hra je rozdělena do čtyř etap s~cíli v~tabulce~\ref{tab:etapy}. Etapy 0 až 2 budují technologii a~armádu po krocích, které odpovídají technologickému stromu; etapa~3 je poslední a~opakuje se. Její cíl \texttt{(>= (attacks-launched) 1)} je splněn akcí \texttt{attack} a~generátor problému nastavuje \texttt{attacks-launched} vždy na~0, takže cíl znamená \enquote{vyšli ještě jednu vlnu}. Pozdní hra je tak cyklem shromáždění, útoku a~nového shromáždění, o~jehož načasování i~složení rozhoduje plánovač.
+Hra je rozdělena do čtyř etap s~cíli v~tabulce~\ref{tab:etapy}. Etapy 0 až 2 budují technologii a~armádu po krocích, které odpovídají technologickému stromu; etapa~3 je poslední a~opakuje se. Její cíl \texttt{(>= (attacks-launched) 1)} je splněn akcí \texttt{attack} a~generátor problému nastavuje \texttt{attacks-launched} vždy na~0, takže cíl znamená \enquote{vyšli ještě jednu vlnu}. Pozdní hra je tak cyklem shromáždění, útoku a~nového shromáždění, o~jehož načasování i~složení rozhoduje plánovač. Žádný cíl nevyžaduje další Command Center: zda a~kdy expandovat, rozhoduje plánovač sám podle přínosu expanze k~těžbě (sekce~\ref{sec:ablace}).
 
 \medskip\noindent\begin{minipage}{\textwidth}
 	\centering
-	\captionof{table}{Etapové cíle (\texttt{STAGE\_GOALS}).}
+	\captionof{table}{Etapové cíle.}
 	\label{tab:etapy}
 	\begin{tabularx}{\textwidth}{@{} c >{\raggedright\arraybackslash}X @{}}
 		\toprule
@@ -209,7 +209,7 @@ kde $v_{\mathrm{doma}}$ je hodnota armády u~základen a~$c_{\max}$ populační 
 \section{Vykonávací vrstva a~ověřování akcí}
 \label{sec:vykonavani}
 
-Vykonávací vrstva odděluje dvě otázky: zda lze akci \emph{zadat} a~zda se akce \emph{dokončila}. Na první odpovídá \texttt{executor}: vrátí, zda příkaz zadal, a~pokud ne, uvede důvod (například \enquote{cannot afford}, \enquote{no free geyser}). Důvod začínající slovem \texttt{waiting} znamená, že akce jen čeká na dokončení rozestavěné budovy nebo na uvolnění fronty, což je postup, nikoli selhání.
+Vykonávací vrstva odděluje dvě otázky: zda lze akci \emph{zadat} a~zda se akce \emph{dokončila}. Na první odpovídá převod akce na příkaz hry: buď příkaz zadá, nebo uvede důvod, proč to nejde (například nedostatek surovin nebo chybějící volný gejzír). Zvláštním případem je akce, která jen čeká na dokončení rozestavěné budovy nebo na uvolnění fronty, což je postup, nikoli selhání.
 
 Na druhou otázku odpovídá \emph{podmínka dokončení} (tabulka~\ref{tab:podminky}). Podmínky se vyhodnocují proti \emph{baseline}, stavu zachycenému těsně před zadáním akce. Díky tomu plán se čtyřmi akcemi \texttt{build\_supply\_depot} postaví čtyři depoty, a~ne jeden, který by splnil podmínku \enquote{nějaký depot existuje}, a~čekání skončí, až banka vzroste o~\texttt{mining-rate} proti stavu při zadání. Vykonávací vrstva tedy nikdy nepostoupí na základě předpokladu, že akce vyšla; vždy čeká, až to potvrdí hra.
 
@@ -254,7 +254,7 @@ Na druhou otázku odpovídá \emph{podmínka dokončení} (tabulka~\ref{tab:podm
 		\draw[flow] (turn) -- node[lbl, above=1pt] {příkaz zadán} (issued);
 		\draw[flow] (issued) -- node[lbl, above=1pt] {podmínka\\ dokončení} (done);
 		\draw[flow] (issued) -- node[lbl, right=1pt] {30~s bez účinku} (timeout);
-		\draw[flow] (turn) to[out=120, in=60, looseness=5] node[lbl, above=1pt] {\texttt{waiting}: čeká až 120~s,\\ pozdější akce smí předběhnout} (turn);
+		\draw[flow] (turn) to[out=120, in=60, looseness=5] node[lbl, above=1pt] {akce jen čeká: až 120~s,\\ pozdější akce smí předběhnout} (turn);
 		\draw[flow] (turn) -- node[lbl, left=1pt] {nelze zadat 30~s} (replan);
 		\draw[flow] (replan) -- node[lbl, left=1pt] {3$\times$ bez postupu} (skip);
 		\draw[flow] (skip) -- node[lbl, left=1pt] {další 3$\times$} (abandon);
@@ -263,7 +263,7 @@ Na druhou otázku odpovídá \emph{podmínka dokončení} (tabulka~\ref{tab:podm
 	\label{fig:zivot-akce}
 \end{figure}
 
-\paragraph{Přeuspořádání plánu.} Hra některou akci často zadrží: Barracks pro Tech Lab se ještě staví, všechny výrobní fronty jsou plné, jednotka čeká na rozestavěný depot. Dokud se taková akce nedala zadat, stál celý plán a~příjem těchto sekund model neviděl. Když vykonávací vrstva hlásí, že akce jen čeká, posune agent před ni první pozdější akci téhož plánu, ale jen tehdy, když přeuspořádaný plán z~počátečního stavu problému podle simulátoru knihovny unified-planning stále projde všemi předpoklady a~skončí v~cíli (modul \texttt{plan\_order}). Akce čekání se nepřesouvají. Agent tak nerozhoduje o~ničem novém: mění se jen pořadí akcí, které vybral plánovač, a~jen tam, kde to dovoluje jeho vlastní model.
+\paragraph{Přeuspořádání plánu.} Hra některou akci často zadrží: Barracks pro Tech Lab se ještě staví, všechny výrobní fronty jsou plné, jednotka čeká na rozestavěný depot. Dokud se taková akce nedala zadat, stál celý plán a~příjem těchto sekund model neviděl. Když vykonávací vrstva hlásí, že akce jen čeká, posune agent před ni první pozdější akci téhož plánu, ale jen tehdy, když přeuspořádaný plán z~počátečního stavu problému při simulaci v~modelu stále projde všemi předpoklady a~skončí v~cíli. Akce čekání se nepřesouvají. Agent tak nerozhoduje o~ničem novém: mění se jen pořadí akcí, které vybral plánovač, a~jen tam, kde to dovoluje jeho vlastní model.
 
 \paragraph{Selhání plánovače.} Agent zkouší cíle od nejsilnějšího: nejprve cíl s~přísným stropem banky, potom se slabším (sekce~\ref{sec:etapy}). Pro každý cíl spustí ENHSP ve výchozí konfiguraci ($h_{\mathrm{add}}$, GBFS) a~při vypršení časového limitu ještě jednou s~konfigurací $h_{\mathrm{mrp}}$ a~GBFS. Teprve když plán nenajde žádná kombinace, přejde agent do nouzového režimu: trénuje Marine a~při šesti Marinech zaútočí. Nouzový režim je jediným místem, kde o~útoku nerozhoduje plánovač, a~každý neúspěšný pokus se zaznamená jako \texttt{planner\_error}.
 
@@ -302,7 +302,7 @@ Nejdůležitější konstanty návrhu jsou délka čekání 5~s, práh útoku 30
 \section{Vývoj numerické domény v1--v12}
 \label{sec:vyvoj}
 
-Doména vznikala iterativně. Každá verze je samostatný soubor v~adresáři \texttt{planning/} (od \texttt{domain\_numeric.pddl} po \texttt{domain\_numeric\_v12.pddl}), vznikla jako odpověď na konkrétní pozorování z~her a~byla ověřena další sérií her. Tabulka~\ref{tab:vyvoj} shrnuje změny domény a~pozorování, která k~nim vedla nebo která přinesly. Vývojové série měly 5 až 10~her a~sloužily jen k~rozhodnutí o~další změně; agent se vyhodnocuje výhradně na hlavních sériích s~doménou v12 (kapitola~\ref{chap:experimenty}). Záznamy všech vývojových sérií jsou ve složce \texttt{runs/} a~v~deníku experimentů \texttt{experiments/LOG.md}.
+Doména vznikala iterativně. Každá verze vznikla jako odpověď na konkrétní pozorování z~her a~byla ověřena další sérií her. Tabulka~\ref{tab:vyvoj} shrnuje změny domény a~pozorování, která k~nim vedla nebo která přinesly. Vývojové série měly 5 až 10~her a~sloužily jen k~rozhodnutí o~další změně; agent se vyhodnocuje výhradně na hlavních sériích s~doménou v12 (kapitola~\ref{chap:experimenty}). Všechny verze domény i~záznamy vývojových sérií jsou na přiloženém médiu (kapitola~\ref{chap:implementace}).
 
 \noindent Z~vývoje plynou dvě obecnější zjištění:
 \begin{itemize}
@@ -376,7 +376,7 @@ Klasická doména \texttt{domain\_classical.pddl} odpovídá na otázku, co při
 \end{minipage}
 \medskip
 
-\paragraph{Generátor problému.} Generátor \texttt{classical\_problem.py} převádí stav hry a~etapové cíle do klasického problému:
+\paragraph{Generátor problému.} Generátor klasického problému převádí stav hry a~etapové cíle do klasického problému:
 \begin{itemize}
 	\item stav hry se převádí na objekty a~fakta, numerické etapové cíle na objekty, které je třeba postavit nebo vytrénovat;
 	\item limity výroby numerické domény (Barracks $\le 4\cdot$CC, Factory $\le$ CC, nejvýše tři CC) jsou vyjádřeny počtem deklarovaných objektů budov;

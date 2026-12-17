@@ -140,6 +140,33 @@ Plánovače s~$A^*$ a~přípustnou heuristikou se nazývají \emph{optimální},
 	\Return{\textsc{neúspěch}}\;
 \end{algorithm}
 
+Algoritmus~\ref{alg:astar} rozepisuje $A^*$ podrobněji, protože na něm stojí optimální plánování a~heuristiky z~následujících sekcí se do něj dosazují za~$h$. Oproti algoritmu~\ref{alg:bestfirst} si pamatuje nejlevnější známou cenu $g(s)$ každého stavu a~jeho předchůdce, ze kterých na konci sestaví plán. Najde-li k~již nalezenému stavu levnější cestu, cenu opraví a~stav znovu zařadí do fronty (řádky~\ref{ln:astar-relax}--\ref{ln:astar-reopen}). To je nutné, když heuristika není \emph{konzistentní}, tedy když pro některou akci neplatí $h(s) \le \mathit{cost}(a) + h(\gamma(s, a))$; s~přípustnou heuristikou pak $A^*$ vrátí optimální plán ve chvíli, kdy z~fronty vybere cílový stav. WA$^*$ a~GBFS se od $A^*$ liší jen výrazem na řádku~\ref{ln:astar-select}: $g(s) + w \cdot h(s)$, resp.~$h(s)$.
+
+\begin{algorithm}[ht]
+	\caption{Algoritmus $A^*$.}
+	\label{alg:astar}
+	\DontPrintSemicolon
+	\KwIn{počáteční stav $s_0$, cíl $g$, akce $A$ s~cenami $\mathit{cost}$, heuristika $h$}
+	\KwOut{plán $\pi$, nebo \textsc{neúspěch}}
+	$g(s_0) \gets 0$;\quad $\mathit{pred}(s_0) \gets \bot$\;
+	$\mathit{open} \gets \{s_0\}$\;
+	\While{$\mathit{open} \neq \emptyset$}{
+		$s \gets \arg\min_{t \in \mathit{open}} \big[\, g(t) + h(t) \,\big]$\nllabel{ln:astar-select}\;
+		$\mathit{open} \gets \mathit{open} \setminus \{s\}$\;
+		\If{$s \models g$}{
+			\Return{posloupnost akcí z~$\mathit{pred}$ na cestě od $s_0$ do $s$}\;
+		}
+		\ForEach{$a \in A$ použitelnou v~$s$}{
+			$s' \gets \gamma(s, a)$;\quad $c \gets g(s) + \mathit{cost}(a)$\;
+			\If{$g(s')$ není definováno \KwSty{nebo} $c < g(s')$\nllabel{ln:astar-relax}}{
+				$g(s') \gets c$;\quad $\mathit{pred}(s') \gets (s, a)$\;
+				$\mathit{open} \gets \mathit{open} \cup \{s'\}$\nllabel{ln:astar-reopen}\;
+			}
+		}
+	}
+	\Return{\textsc{neúspěch}}\;
+\end{algorithm}
+
 \section{Heuristiky z~relaxace}
 \label{sec:heuristiky}
 
@@ -210,17 +237,17 @@ PDDL~2.1 má úrovně~\cite{FoxLong2003}:
 \section{Plánovač ENHSP}
 \label{sec:enhsp}
 
-ENHSP (\emph{Expressive Numeric Heuristic Search Planner})~\cite{ENHSPweb} je dopředný heuristický plánovač pro numerické plánování včetně nelineárních výrazů a~PDDL+. Je napsán v~Javě a~spouští se jako samostatný program nad dvěma soubory PDDL. Popis v~této sekci vychází ze zdrojového kódu~\cite{ENHSPcode} a~z~článků autorů, na které se odkazuje.
+ENHSP (\emph{Expressive Numeric Heuristic Search Planner})~\cite{ENHSPweb} je dopředný heuristický plánovač pro numerické plánování včetně nelineárních výrazů a~PDDL+. Vstupem je doména a~problém v~PDDL, výstupem plán, nebo zjištění, že cíl není dosažitelný či že plán nebyl nalezen. Popis v~této sekci vychází z~článků autorů, na které se odkazuje, a~ze zdrojového kódu plánovače~\cite{ENHSPcode}.
 
-\subsection{Od souborů PDDL k~plánu}
+\subsection{Průběh řešení úlohy}
 
-Jedno volání ENHSP má tyto kroky (obrázek~\ref{fig:enhsp}):
+Řešení jedné úlohy má tyto kroky (obrázek~\ref{fig:enhsp}):
 \begin{enumerate}
 	\item \textbf{parsování} domény a~problému;
 	\item \textbf{grounding}: z~operátorů vzniknou konkrétní akce;
 	\item \textbf{zjednodušení}: vyřadí se akce, jejichž předpoklady stojí na nepravdivých nebo neměnných faktech. Ve výchozím nastavení se spustí i~intervalová relaxace AIBR~\cite{Scala2016}, která odhadne, jakých hodnot mohou fluenty nabýt, a~ponechá jen dosažitelné akce. Zjistí-li už tato analýza, že cíl dosažitelný není, ENHSP skončí;
 	\item \textbf{heuristika} se sestaví nad zjednodušenou úlohou;
-	\item \textbf{prohledávání}; nalezený plán se vypíše na standardní výstup se statistikami a~na požádání uloží do souboru.
+	\item \textbf{prohledávání} stavového prostoru zvoleným algoritmem; výsledkem je plán a~statistiky prohledávání, například počet rozvinutých stavů.
 \end{enumerate}
 
 \begin{figure}[ht]
@@ -231,14 +258,14 @@ Jedno volání ENHSP má tyto kroky (obrázek~\ref{fig:enhsp}):
 			file/.style={box, fill=black!8},
 			flow/.style={-{Stealth[length=1.6mm]}, semithick},
 		]
-		\node[file] (dom) {\texttt{domain.pddl}};
-		\node[file, below=of dom] (prob) {\texttt{problem.pddl}};
+		\node[file] (dom) {doména (PDDL)};
+		\node[file, below=of dom] (prob) {problém (PDDL)};
 		\node[box, anchor=west] (parse) at ($(dom.east)!0.5!(prob.east) + (8mm,0)$) {parsování};
 		\node[box, right=of parse] (ground) {grounding\\ konkrétní akce};
 		\node[box, right=of ground] (simp) {zjednodušení\\ a~AIBR};
-		\node[box, below=10mm of simp] (heur) {heuristika\\ (\texttt{-h})};
-		\node[box, left=of heur] (search) {prohledávání\\ (\texttt{-s})};
-		\node[file, left=of search] (plan) {plán (\texttt{-sp})\\ a~statistiky};
+		\node[box, below=10mm of simp] (heur) {heuristika $h$};
+		\node[box, left=of heur] (search) {prohledávání\\ (GBFS, $A^*$, WA$^*$)};
+		\node[file, left=of search] (plan) {plán\\ a~statistiky};
 		\draw[flow] (dom.east) -- (parse.west);
 		\draw[flow] (prob.east) -- (parse.west);
 		\draw[flow] (parse) -- (ground);
@@ -247,7 +274,7 @@ Jedno volání ENHSP má tyto kroky (obrázek~\ref{fig:enhsp}):
 		\draw[flow] (heur) -- (search);
 		\draw[flow] (search) -- (plan);
 	\end{tikzpicture}
-	\caption[Zpracování problému v~plánovači ENHSP.]{Zpracování problému v~plánovači ENHSP podle zdrojového kódu~\cite{ENHSPcode}. V~závorkách jsou přepínače příkazové řádky, které daný krok ovlivňují.}
+	\caption[Zpracování problému v~plánovači ENHSP.]{Zpracování úlohy v~plánovači ENHSP podle~\cite{ENHSPcode}. Heuristiku a~algoritmus prohledávání lze volit nezávisle.}
 	\label{fig:enhsp}
 \end{figure}
 
@@ -276,33 +303,9 @@ Cena předpokladů se počítá jen jednou, i~když se akce opakuje. Ostatní va
 \end{itemize}
 Podmínky, které akce mění o~hodnotu jiného fluentu, jednoduché nejsou. Pro ně článek kombinuje subgoaling s~intervalovou relaxací~\cite[sek.~11]{Scala2020}.
 
-\subsection{Konfigurace}
+\subsection{Volba heuristiky a~prohledávání}
 
-Heuristiku vybírá přepínač \texttt{-h}, prohledávání přepínač \texttt{-s}; přepínač \texttt{-planner} nastaví obojí najednou podle předem připravené konfigurace. Bez nich ENHSP použije $\hat h_{\mathrm{add}}$ s~GBFS~\cite{ENHSPcode}. Tabulka~\ref{tab:enhsp-konfigurace} uvádí konfigurace, které agent zná pod jmény v~\texttt{planning/planner.py}. Hraje jen s~prvními dvěma, ostatní porovnává sekce~\ref{sec:kvalita}.
-
-\begin{table}[ht]
-	\centering
-	\caption{Konfigurace ENHSP používané v~práci a~jejich role.}
-	\label{tab:enhsp-konfigurace}
-	\footnotesize
-	\begin{tabularx}{\textwidth}{@{} l l l l >{\raggedright\arraybackslash}X @{}}
-		\toprule
-		\textbf{Jméno} & \textbf{Přepínače} & \textbf{Heuristika} & \textbf{Prohledávání} & \textbf{Role} \\
-		\midrule
-		\texttt{sat-hadd} & \texttt{-h hadd -s gbfs} & $\hat h_{\mathrm{add}}$ & GBFS & agent, výchozí \\
-		\texttt{sat-hmrp} & \texttt{-h hmrp -s gbfs} & $h_{\mathrm{mrp}}$ & GBFS & agent, záloha po 10~s bez plánu \\
-		\texttt{sat-hradd} & \texttt{-h hradd -s gbfs} & $\hat h_{\mathrm{radd}}$ & GBFS & srovnání mimo hru \\
-		\texttt{wastar-hadd} & \texttt{-h hadd -s WAStar} & $\hat h_{\mathrm{add}}$ & WA$^{*}$\,$^{a}$ & srovnání mimo hru \\
-		\texttt{opt-hmax} & \texttt{-planner opt-hmax} & $\hat h_{\max}$ & $A^*$\,$^{b}$ & srovnání mimo hru \\
-		\texttt{opt-hrmax} & \texttt{-planner opt-hrmax} & $\hat h_{\mathrm{rmax}}$ & $A^*$\,$^{b}$ & srovnání mimo hru \\
-		\bottomrule
-	\end{tabularx}
-	\par\smallskip\raggedright\footnotesize
-	$^{a}$\,Váhu určuje přepínač \texttt{-wh}, který agent nezadává; ve zdrojovém kódu~\cite{ENHSPcode} je pak váha~1.\\
-	$^{b}$\,ENHSP je provádí stejným algoritmem jako WA$^*$ s~váhou~1 a~při shodě $f$ volí uzel s~větším $g$~\cite{ENHSPcode}. Optimalita je zaručena jen pro jednoduché numerické podmínky.
-\end{table}
-
-Agent spouští ENHSP jako samostatný proces nad soubory domény a~problému, ne přes knihovnu unified-planning. Z~výstupu čte plán a~dobu samotného plánování; nenajde-li ENHSP plán, zkouší agent slabší cíl nebo záložní konfiguraci (sekce~\ref{sec:vykonavani}).
+Heuristiku a~algoritmus prohledávání lze v~ENHSP volit nezávisle; bez volby použije $\hat h_{\mathrm{add}}$ s~GBFS~\cite{ENHSPcode}. Agent ve hře používá právě tuto kombinaci a~jako záložní $h_{\mathrm{mrp}}$ s~GBFS, když první kombinace do 10~s plán nenajde (sekce~\ref{sec:vykonavani}). Mimo hru práce porovnává ještě $\hat h_{\mathrm{radd}}$ s~GBFS, $\hat h_{\mathrm{add}}$ s~WA$^*$ a~optimální kombinace $A^*$ s~$\hat h_{\max}$ a~$\hat h_{\mathrm{rmax}}$ (sekce~\ref{sec:kvalita}). $A^*$ provádí ENHSP stejně jako WA$^*$ s~váhou~1 a~při shodě $f$ volí stav s~větším $g$. Optimální plán zaručuje jen pro problémy s~jednoduchými numerickými podmínkami, pro které je $\hat h_{\max}$ přípustná. Nastavení všech uvedených kombinací uvádí příloha~\ref{app:enhsp}.
 
 \section{Další numerické plánovače}
 \label{sec:planovace}

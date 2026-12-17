@@ -1,7 +1,7 @@
 \chapter{Implementace agenta a~experimentální infrastruktury}
 \label{chap:implementace}
 
-Zdrojový kód je na přiloženém médiu, jehož obsah je uveden na konci práce; popis odpovídá finální verzi agenta, na které běží hlavní série experimentů. Přesné verze knihoven jsou v~souboru \texttt{requirements.txt}. Mapa Abyssal Reef LE, na které běží hlavní série, je převzata z~přílohy práce~\cite{Orava2025} (adresář \texttt{maps/}).
+Zdrojový kód je na přiloženém médiu, jehož obsah je uveden na konci práce; popis odpovídá finální verzi agenta, na které běží hlavní série experimentů. Přesné verze knihoven jsou v~souboru \texttt{requirements.txt}. Všechny verze numerické domény jsou v~adresáři \texttt{planning/} (od \texttt{domain\_numeric.pddl} po \texttt{domain\_numeric\_v12.pddl}), záznamy všech sérií her, vývojových i~hlavních, ve složce \texttt{runs/} s~přehledem v~deníku \texttt{experiments/LOG.md}. Ceny akcí v~doméně ověřuje test \texttt{tests/test\_domain\_costs.py}, který z~domény vyčte efekty \texttt{decrease} nad surovinami a~porovná je s~tabulkou cen hry. Mapa Abyssal Reef LE, na které běží hlavní série, je převzata z~přílohy práce~\cite{Orava2025} (adresář \texttt{maps/}).
 
 \section{Struktura kódu a~tok řízení}
 \label{sec:struktura}
@@ -31,7 +31,7 @@ on_step():
 \end{minipage}
 \medskip
 
-Metoda \texttt{advance\_plan} sestaví cíl etapy, zapíše problém a~zavolá plánovač. Plán spolu s~načteným problémem uloží do objektu \texttt{PlanOrder}, který umí ověřit přeuspořádání (\texttt{pull\_forward}, sekce~\ref{sec:vykonavani}), a~akce převede na jejich jména (\texttt{build\_barracks}), podle kterých se hledá větev vykonávací vrstvy i~podmínka dokončení. Baseline se zachycuje \emph{před} zadáním akce, protože zadaná stavba se ve hře okamžitě objeví jako rozestavěná a~baseline zachycená po zadání by ji už obsahovala a~nikdy by nebyla překročena.
+Metoda \texttt{advance\_plan} sestaví cíl etapy, zapíše problém a~zavolá plánovač; ENHSP běží jako samostatný proces nad zapsanými soubory domény a~problému (příloha~\ref{app:enhsp}). Plán spolu s~načteným problémem uloží do objektu \texttt{PlanOrder}, který umí ověřit přeuspořádání (\texttt{pull\_forward}, sekce~\ref{sec:vykonavani}), a~akce převede na jejich jména (\texttt{build\_barracks}), podle kterých se hledá větev vykonávací vrstvy i~podmínka dokončení. Baseline se zachycuje \emph{před} zadáním akce, protože zadaná stavba se ve hře okamžitě objeví jako rozestavěná a~baseline zachycená po zadání by ji už obsahovala a~nikdy by nebyla překročena.
 
 Funkce \texttt{execute\_action} převádí akci na příkaz hry a~řeší, \emph{kde} a~\emph{čím} ji provést, což doména záměrně nemodeluje: jednotku zadá u~výrobní budovy s~nejvolnější frontou, Refinery na nejbližším volném gejzíru a~ostatní budovy přes modul \texttt{placement}, který jim hledá místo tak, aby zůstaly průchody a~místo pro add-on.
 

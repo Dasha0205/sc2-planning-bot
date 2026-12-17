@@ -87,3 +87,31 @@ Tabulka~\ref{tab:moduly} shrnuje moduly zdrojového kódu na přiloženém médi
 		\bottomrule
 	\end{tabularx}
 \end{table}
+
+\section{Konfigurace plánovače ENHSP}
+\label{app:enhsp}
+
+Tabulka~\ref{tab:enhsp-konfigurace} uvádí kombinace heuristiky a~prohledávání ze sekce~\ref{sec:enhsp} pod jmény, které používá modul \texttt{planning/planner.py}, a~přepínače příkazové řádky, kterými se v~ENHSP nastavují: \texttt{-h} volí heuristiku, \texttt{-s} prohledávání a~\texttt{-planner} obojí podle předem připravené konfigurace. Plánovač běží jako samostatný proces nad zapsanými soubory domény a~problému; agent z~jeho výstupu čte plán a~dobu samotného plánování.
+
+
+\begin{table}[ht]
+	\centering
+	\caption{Konfigurace ENHSP používané v~práci a~jejich role.}
+	\label{tab:enhsp-konfigurace}
+	\footnotesize
+	\begin{tabularx}{\textwidth}{@{} l l l l >{\raggedright\arraybackslash}X @{}}
+		\toprule
+		\textbf{Jméno} & \textbf{Přepínače} & \textbf{Heuristika} & \textbf{Prohledávání} & \textbf{Role} \\
+		\midrule
+		\texttt{sat-hadd} & \texttt{-h hadd -s gbfs} & $\hat h_{\mathrm{add}}$ & GBFS & agent, výchozí \\
+		\texttt{sat-hmrp} & \texttt{-h hmrp -s gbfs} & $h_{\mathrm{mrp}}$ & GBFS & agent, záloha po 10~s bez plánu \\
+		\texttt{sat-hradd} & \texttt{-h hradd -s gbfs} & $\hat h_{\mathrm{radd}}$ & GBFS & srovnání mimo hru \\
+		\texttt{wastar-hadd} & \texttt{-h hadd -s WAStar} & $\hat h_{\mathrm{add}}$ & WA$^{*}$\,$^{a}$ & srovnání mimo hru \\
+		\texttt{opt-hmax} & \texttt{-planner opt-hmax} & $\hat h_{\max}$ & $A^*$\,$^{b}$ & srovnání mimo hru \\
+		\texttt{opt-hrmax} & \texttt{-planner opt-hrmax} & $\hat h_{\mathrm{rmax}}$ & $A^*$\,$^{b}$ & srovnání mimo hru \\
+		\bottomrule
+	\end{tabularx}
+	\par\smallskip\raggedright\footnotesize
+	$^{a}$\,Váhu určuje přepínač \texttt{-wh}, který agent nezadává; ve zdrojovém kódu~\cite{ENHSPcode} je pak váha~1.\\
+	$^{b}$\,ENHSP je provádí stejným algoritmem jako WA$^*$ s~váhou~1 a~při shodě $f$ volí uzel s~větším $g$~\cite{ENHSPcode}. Optimalita je zaručena jen pro jednoduché numerické podmínky.
+\end{table}

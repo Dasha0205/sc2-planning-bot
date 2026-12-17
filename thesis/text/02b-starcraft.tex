@@ -172,7 +172,7 @@ Obrázek~\ref{fig:sc2-zakladna} ukazuje základnu agenta v~průběhu jedné hry,
 \section{Rozhraní hry}
 \label{sec:rozhrani}
 
-Hra má rozhraní pro programové ovládání, nad kterým existují knihovny pro několik jazyků. Tato práce, stejně jako~\cite{Orava2025}, používá knihovnu \emph{python-sc2} ve variantě \emph{burnysc2}~\cite{BurnySc2}. Agent je v~ní třída odvozená od \texttt{BotAI}. Knihovna volá v~každém kroku hry jeho asynchronní metodu \texttt{on\_step}, ve které má agent přístup k~vlastním jednotkám a~budovám, surovinám a~viditelným nepřátelům a~zadává příkazy. Výpis~\ref{lst:minibot} je nejmenší smysluplný agent: rozděluje dělníky na těžbu a~v~každé nečinné základně trénuje dalšího.
+Hra poskytuje rozhraní pro programové ovládání, které agentovi v~každém herním kroku předá pozorování a~přijme jeho příkazy. Z~pohledu popisu PEAS (sekce~\ref{sec:prostredi-agenta}) tvoří pozorování senzory agenta a~příkazy jeho akční členy: agent vidí vlastní jednotky a~budovy, suroviny a~viditelné nepřátele a~zadává stavby, výcvik, výzkum a~pohyb jednotek. Tato práce, stejně jako~\cite{Orava2025}, přistupuje k~rozhraní přes knihovnu \emph{python-sc2} ve variantě \emph{burnysc2}~\cite{BurnySc2}, která volá agenta v~každém herním kroku. Výpis~\ref{lst:minibot} je nejmenší smysluplný agent: rozděluje dělníky na těžbu a~v~každé nečinné základně trénuje dalšího.
 
 \begin{lstlisting}[language=Python,caption={Minimální agent v~knihovně burnysc2.},label=lst:minibot,float=tb,basicstyle=\ttfamily\footnotesize]
 class MiniBot(BotAI):
